@@ -1,0 +1,79 @@
+# PC stats display
+
+A small touchscreen that hangs under my monitor and shows what the PC is doing. The screen comes from an old Anycubic i3 Mega 3D printer and connects over USB.
+
+![The five looks](docs/ui/options-1x.png)
+
+## Where it's at
+
+| Part | State |
+|---|---|
+| App, in a preview window | Works with real numbers from this PC |
+| Look | 5 to choose from, I haven't picked one yet |
+| Claude and next meeting pages | Mock-ups, the numbers are made up and tagged SAMPLE |
+| Display firmware | Ready to flash, not done yet |
+| Running on the real display | Written, never tried on hardware |
+| Mount | Being designed |
+
+## Try it
+
+```powershell
+python -m venv .venv
+```
+
+```powershell
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+```powershell
+.venv\Scripts\python src --preview
+```
+
+Mouse clicks are touches.
+
+| Do this | What happens |
+|---|---|
+| Click a key or a tile | Opens that page |
+| Drag sideways | Next or previous page |
+| Hold for a moment | Freezes the numbers, hold again to let go |
+| S | Next look |
+| I | Idle screen |
+| H | Pretends the PC is running hot, with sample numbers |
+| Z | Changes the window size |
+
+Add `--sample` for made-up numbers or `--skin comic-ink` to start with a certain look. The rest of the settings are in [config.toml](config.toml).
+
+## How it works
+
+Each source of numbers (a provider) runs in its own thread and puts its latest reading in a store. Once a second the app draws a page from the store, works out which areas changed and sends only those. If a provider hangs or fails its numbers go blank after a few seconds, the rest carries on.
+
+| Folder | What's in it |
+|---|---|
+| `src/pcstats/providers` | CPU, RAM, network, disk and GPU |
+| `src/pcstats/ui` | Pages, looks and drawing |
+| `src/pcstats/transport.py` | Sends changes, and a simulator about as slow as the real link |
+| `src/pcstats/mel007` | 3 files copied from upstream |
+| `flash` | Scripts for [flashing the display](docs/flashing.md) |
+| `docs` | [Research, parts and dimensions](docs/README.md) |
+
+To add a number, write a provider, add it to `from_config` in `providers/__init__.py`, then draw it in `ui/pages.py`.
+
+## How fast is it?
+
+The upstream author measured about 173 KB/s on Windows. Based on that, a full page takes 65 to 240 ms to appear depending on the look. The once-a-second update of the main page takes around 90 to 120 ms. These are estimates from the simulator, we'll need to measure the real thing.
+
+```powershell
+$env:PYTHONPATH = 'src'; .venv\Scripts\python -m pcstats.shots docs/ui
+```
+
+This draws every page again and prints its size and time.
+
+## Tests
+
+```powershell
+.venv\Scripts\python -m pytest
+```
+
+## Licence
+
+GPL-3.0, because it includes code from [anycubic-i3-mega-tft-open-firmware](https://github.com/Hohlmann13/anycubic-i3-mega-tft-open-firmware). The fonts have their own licence (the SIL Open Font License), it's next to them in `src/pcstats/assets/fonts`.

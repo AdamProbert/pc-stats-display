@@ -1,0 +1,20 @@
+[project]
+name = "pcstats"
+version = "0.1.0"
+description = "PC stats on a salvaged Anycubic i3 Mega touchscreen"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+pcstats = ["assets/fonts/*"]

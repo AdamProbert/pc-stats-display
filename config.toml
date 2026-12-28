@@ -1,0 +1,36 @@
+# Settings for the stats display. Anything left out uses its default.
+
+# handheld-dark, handheld-light, comic-ink, comic-paper or blueprint
+skin = "handheld-dark"
+
+# Pages in swipe order, from home, gpu, claude and clock
+pages = ["home", "gpu", "claude", "clock"]
+
+# Seconds between updates of the numbers on screen
+refresh_s = 1.0
+
+# "auto" finds the display by its USB ID, or name a port like "COM5"
+port = "auto"
+
+# 0 or 180, turns the picture and the touch together
+rotation = 0
+
+# The i7-14700KF has 8 P-cores with 2 threads each, they come first
+p_threads = 16
+
+# "auto" uses the adapter with the default route. Only one is counted, so
+# Tailscale and WSL traffic isn't added twice.
+network_adapter = "auto"
+
+# Only these drives are ever looked at
+drives = ["C:", "E:"]
+
+gpu_index = 0
+
+# Seconds between readings, per provider
+[intervals]
+cpu = 1.0
+ram = 2.0
+net = 1.0
+disk = 2.0
+gpu = 1.0
