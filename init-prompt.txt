@@ -1,0 +1,100 @@
+# Project: under-monitor PC stats touchscreen
+
+Turn a salvaged Anycubic i3 Mega touchscreen into a USB stats display for my
+Windows PC. It will hang under my ASUS monitor in a 3D-printed mount, with USB
+running to the back of the PC. I'm an experienced software engineer: be
+concise, act rather than over-explain, and ask only when it changes the work.
+
+## Hardware
+- Board: MEL007 20180514. U2 confirmed as Nuvoton NUC120LC1BN.
+- 3.5" 480x320 RGB565, 4-wire resistive touch, buzzer, Mini-USB (J5).
+  About 85 x 55.5 mm. Backlight is hard-wired on.
+- Still on stock firmware. Powers up over USB and appears as a USB drive.
+- Flash probe: Raspberry Pi Pico.
+- PC: Windows, i7-14700KF, RTX 3080, 64 GB RAM.
+- 3D printer: Bambu Lab P1S.
+
+## Firmware
+https://github.com/Hohlmann13/anycubic-i3-mega-tft-open-firmware (GPL-3.0)
+
+Read README.md and docs/{jailbreak,protocol,hardware}.md first; they override
+this summary. Pin the commit you use.
+- After flashing it is a CDC serial port (COMx, USB ID 1209:0001, no driver).
+- The host polls for touch. BLIT_PAL needs firmware 0.3.3 or later.
+- Windows timings from the docs: about 173 KB/s; 76 ms for a flat page change;
+  12 ms for a 100x30 label; 1.78 s for a worst-case raw full frame. So use
+  flat colours, send only changed areas, and avoid gradients and photos.
+- Reuse: tools/mel007_host.py (protocol), tools/mel007_sim.py (simulator), and
+  dirty_rects, pal_encode, send_rect, Calibration and TouchFilter from
+  pi/mel007_screen.py. Check that they run on Windows.
+- If we copy or import its code, license this project GPL-3.0.
+
+## Phase 1: app against the simulator (start here, no hardware needed)
+Python 3, in a venv.
+- Page 1: CPU (total and per core), RAM, network up/down, disk usage and disk
+  read/write. Use psutil. Refresh about once a second.
+- Page 2: GPU load, VRAM and temperature via NVML.
+- Tap to change page.
+- Render with Pillow. Must be readable at arm's length on a 3.5" screen: few
+  large numbers, simple bars or sparklines, dark theme.
+- Keep these separate: metric providers, page layouts, display transport.
+  A new metric should be one small provider plus a widget. A slow or failing
+  provider must never block or crash the display.
+- Preview mode: show the simulated screen in a desktop window, with mouse
+  clicks as touches.
+- Config file for pages, refresh rates, COM port and rotation.
+- Tests for the encoder, dirty areas and providers.
+Show me preview screenshots before polishing the design.
+
+## Phase 2: flash the display (guide me one step at a time)
+Tell me exactly what to connect or run, then wait for my output.
+1. Put debugprobe_on_pico.uf2 from the official raspberrypi/debugprobe releases
+   on the Pico. Verify this wiring against its docs:
+
+   | Pico       | J4 hole            |
+   |------------|--------------------|
+   | GP3 SWDIO  | 2                  |
+   | GP2 SWCLK  | 3                  |
+   | GND        | 5 (small hole)     |
+   | nothing    | 1 (square, 5 V!)   |
+
+   The display is powered from its own Mini-USB. Never connect the Pico's 3V3,
+   VBUS or VSYS to it. Keep wires under 15 cm.
+2. Remind me to back up the files on the display's USB drive.
+3. Run the READ-ONLY lock check. Confirm device ID 0x10012008.
+4. If unlocked: back up twice, compare, and skip the erase.
+   If locked: do the erase dry run, then STOP. The erase permanently destroys
+   the stock firmware, so run it only after I explicitly say yes.
+5. Flash boot_usb.bin and the firmware (prefer prebuilt release files, and
+   check SHA256SUMS). Set bootloader-first, then ping over USB.
+The firmware was developed on a 20180321 board and mine is 20180514. If
+anything differs from the docs, stop and tell me.
+
+## Phase 3: run it for real
+- Find the display by USB ID, and reconnect after unplugging or PC sleep.
+- Touch calibration, saved to disk.
+- Support 180-degree rotation for picture and touch, as the mount may put the
+  USB socket on either side.
+- Start at Windows login with no console window. Log to a rotating file.
+- Measure the app's own CPU use and keep it negligible (target under 1%).
+
+## Phase 4: mount
+Hangs under the monitor, USB cable routed to the back, printed on the P1S.
+Ask me for the monitor model, photos and caliper measurements first: PCB, hole
+positions, visible screen area, component depth, USB plug clearance, and the
+monitor's bottom edge and vents. Don't guess dimensions. Prefer a removable
+clamp or hook with no permanent adhesive. Leave ventilation, support the panel
+by its frame rather than the glass, and add cable strain relief. Print a thin
+fit-test piece first.
+
+## Later (design for these, don't build yet)
+- Claude Code token usage from local logs (consider ccusage --json).
+- Next meeting. Ask which calendar. Don't connect a work account unless I
+  confirm my employer allows it.
+- CPU temperature (may need LibreHardwareMonitor and admin rights).
+- Dimming to a dark page when the PC is idle or locked.
+
+## Start now
+Read the firmware docs, give me a short plan with any real concerns, then
+build Phase 1. Set up git, a README and a CLAUDE.md with the key facts above.
+Don't touch the hardware until I say I'm ready for Phase 2.
