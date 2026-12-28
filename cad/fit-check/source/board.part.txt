@@ -1,0 +1,71 @@
+partdown 3
+// Reference only, not printed. Seen from behind: +X is the board's left, +Y its top, +Z its back.
+part "Screen board (yours)" {
+  material "FR4" (density: 1850 kg/m3)
+  color "#1f8a5b"
+  bought
+
+  param pcb_w = 107.54 mm in 100..115 mm "Board width"
+  param pcb_h = 61 mm in 55..70 mm "Board height"
+  // rough: thickness not measured, 1.6 is the usual board
+  param pcb_t = 1.6 mm in 1..2 mm "Board thickness (guess)"
+  param hole_x = 3 mm in 2..5 mm "Hole centres from the ends"
+  param hole_y = 10.5 mm in 8..13 mm "Hole centres from top and bottom"
+  param hole_d = 3 mm in 2.5..3.5 mm "Mounting holes"
+  param panel_w = 84.7 mm in 80..90 mm "Screen panel width"
+  param panel_h = 55.18 mm in 50..60 mm "Screen panel height"
+  param panel_up = 4.5 mm in 3..6 mm "Glass above the board"
+  // rough: panel position is estimated from photos, about 1 mm either way
+  param panel_x = 11.6 mm in 9..14 mm "Panel from the left edge (guess)"
+  param panel_y = 2.8 mm in 1..5 mm "Panel from the bottom edge (guess)"
+  param lit_side = 2 mm in 0..4 mm "Lit area in from left, top and bottom"
+  param lit_right = 8 mm in 5..12 mm "Lit area in from the right"
+  param usb_y = 20 mm in 15..25 mm "USB centre from the bottom"
+  // rough: hard to measure, 3.3 is the user's best reading
+  param usb_z = 3.3 mm in 2..5 mm "USB centre behind the board's front (guess)"
+  param back_z = 7.5 mm in 6..9 mm "Tallest part behind the board's front"
+
+  let bx = formula(v, is: pcb_w / 2 - v)
+  let by = formula(v, is: v - pcb_h / 2)
+  let panel_cx = bx(panel_x + panel_w / 2)
+  let panel_cy = by(panel_y + panel_h / 2)
+  let lit_w = panel_w - lit_side - lit_right
+  let lit_h = panel_h - 2 * lit_side
+  let lit_cx = bx(panel_x + lit_side + lit_w / 2)
+
+  // The bare board with the recess at the USB end
+  sketch pcb_plan on xy {
+    outline = polygon([[bx(0 mm), by(0 mm)], [bx(pcb_w), by(0 mm)], [bx(pcb_w), by(16 mm)], [bx(pcb_w - 3 mm), by(16 mm)], [bx(pcb_w - 3 mm), by(46 mm)], [bx(pcb_w), by(46 mm)], [bx(pcb_w), by(pcb_h)], [bx(0 mm), by(pcb_h)]])
+  }
+  pcb = extrude(pcb_plan, pcb_t)
+  // The one rounded corner
+  round_corner = fillet(edges(near: [bx(pcb_w), by(pcb_h), pcb_t / 2]), 7.5 mm)
+  screw_holes = hole(pcb.top, at: grid(center: [0, 0], count: [2, 2], step: [pcb_w - 2 * hole_x, pcb_h - 2 * hole_y]), d: hole_d)
+  // The screen panel stands on the front
+  sketch panel_plan on xy { glass = rect(panel_w, panel_h, center: [panel_cx, panel_cy]) }
+  panel = extrude(panel_plan, panel_up, down: true)
+  color panel.end "#2a2d33"
+  // Shows the lit area
+  sketch lit_plan on panel.end { lit = rect(lit_w, lit_h, center: [lit_cx, -panel_cy]) }
+  lit = cut(lit_plan, depth: 0.05 mm)
+  color lit.floor "#3f7fb0"
+  // USB socket, printer socket, ribbon socket, buzzer and chip
+  sketch usb_plan on xy(pcb_t) { shell = rect(9.8 mm, 7.7 mm, center: [bx(101.9 mm), by(usb_y)]) }
+  usb_socket = extrude(usb_plan, 3.8 mm)
+  color usb_socket.sides "#d8b34a"
+  color usb_socket.end "#d8b34a"
+  sketch j1_plan on xy(pcb_t) { socket = rect(10 mm, 16.4 mm, center: [bx(102 mm), by(37.4 mm)]) }
+  j1_socket = extrude(j1_plan, back_z - pcb_t)
+  color j1_socket.sides "#e9e4d0"
+  color j1_socket.end "#e9e4d0"
+  sketch parts_plan on xy(pcb_t) {
+    ribbon = rect(6 mm, 30 mm, center: [bx(79 mm), by(31.5 mm)])
+    buzzer = rect(8.5 mm, 8.5 mm, center: [bx(41.6 mm), by(51.2 mm)])
+    chip = rect(8 mm, 8 mm, center: [bx(58 mm), by(36 mm)])
+  }
+  small_parts = extrude(parts_plan, 2.5 mm)
+  color small_parts.end "#33373d"
+
+  frame front_way = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,32 @@
+partdown 3
+// Lift it over the front lip, push it back so the nose hooks, then slide the wedge in behind.
+part "4 Monitor clip" {
+  use monitor = part("monitor_edge.part")
+  material "PETG"
+  color "#e8833a"
+  made by print(walls: 4, infill: 40)
+  or made by print(walls: 4, infill: 40), material "PLA"
+  param width = 20 mm in 12..40 mm "Clip width"
+  param front_t = 2.4 mm in 1.6..4 mm "Front strip thickness"
+  param base_t = 3 mm in 2.4..5 mm "Base thickness"
+  param back_t = 3 mm in 2.4..5 mm "Back arm thickness"
+  param back_h = 40 mm in 20..55 mm "Back arm height"
+  // why: the lip is 3 deep, so 2 leaves about 1 mm of air in front of the screen
+  param nose = 2 mm in 1..2.4 mm "Nose over the lip"
+  param nose_t = 1.8 mm in 1.2..3 mm "Nose height above the bezel"
+  // why: the clip hangs from the nose, so a spare 1 mm under the monitor forgives a bezel error
+  param drop = 1 mm in 0.4..2 mm "Spare height under the monitor"
+  // why: must be more than the nose, or the clip can't get over the lip without bending
+  param behind = 3 mm in 2.4..4 mm "Room behind for the wedge or tape"
+  let y_back = monitor.thick + behind
+  let z_nose = monitor.bezel_h
+  sketch side on yz {
+    section = polygon([[-front_t, -drop - base_t], [y_back + back_t, -drop - base_t], [y_back + back_t, back_h], [y_back, back_h], [y_back, -drop], [0, -drop], [0, z_nose], [nose, z_nose], [nose, z_nose + nose_t], [-front_t, z_nose + nose_t]], corner: [1.5 mm, 1.5 mm, 1 mm, 1 mm, 1 mm, 0.6 mm, 0 mm, 0.4 mm, 0.6 mm, 1 mm])
+  }
+  clip = extrude(side, width)
+  sketch label_plan on clip.back { name = turn(text("4 CLIP", height: 5 mm, font: bold, at: [0, 0], align: center), 90 deg)
+    placed_name = move(name, by: [-width / 2 + 2.5 mm, back_h / 2 - 2 mm]) }
+  label = cut(label_plan, depth: 0.6 mm)
+  frame seat = place(origin: [width / 2, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(clip.start, at: [0, 0])
+}

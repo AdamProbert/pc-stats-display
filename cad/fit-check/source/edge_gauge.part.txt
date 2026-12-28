@@ -1,0 +1,41 @@
+partdown 3
+// Slides up over the bottom edge until it stops. The last number it passes is the thickness.
+part "3 Edge gauge" {
+  use monitor = part("monitor_edge.part")
+  material "PETG"
+  color "#58a6a0"
+  made by print(walls: 3, infill: 25)
+  or made by print(walls: 3, infill: 25), material "PLA"
+  param t = 3 mm in 2..5 mm "Gauge thickness"
+  param first = 28 mm in 26..30 mm "Smallest step"
+  param step_w = 0.5 mm in 0.25..1 mm "Change per step"
+  param step_h = 5 mm in 4..6 mm "Step height"
+  // why: printed slots come out about 0.1 mm narrow
+  param grow = 0.1 mm in 0..0.3 mm "Added for print shrink"
+  let mid_y = monitor.thick / 2
+  let w = formula(n, is: first + n * step_w + grow)
+  let outer = first + 4 * step_w + 21 mm
+  sketch profile on yz {
+    block = rect(outer, 5 * step_h + 7 mm, center: [mid_y, (5 * step_h - 7 mm) / 2], corner: 2 mm)
+    s0 = rect(w(0), step_h, center: [mid_y, 0.5 * step_h])
+    s1 = rect(w(1), step_h, center: [mid_y, 1.5 * step_h])
+    s2 = rect(w(2), step_h, center: [mid_y, 2.5 * step_h])
+    s3 = rect(w(3), step_h, center: [mid_y, 3.5 * step_h])
+    s4 = rect(w(4), step_h + 2 mm, center: [mid_y, 4.5 * step_h + 1 mm])
+    outline = block - (s0 + s1 + s2 + s3 + s4)
+  }
+  gauge = extrude(profile, t)
+  // Numbers beside each step, and the name under the slot
+  let ty = mid_y + first / 2 + 1.7 mm
+  sketch label_plan on gauge.end {
+    n0 = text("28", height: 2.6 mm, font: bold, at: [ty, 1.2 mm])
+    n1 = text("28.5", height: 2.6 mm, font: bold, at: [ty, step_h + 1.2 mm])
+    n2 = text("29", height: 2.6 mm, font: bold, at: [ty, 2 * step_h + 1.2 mm])
+    n3 = text("29.5", height: 2.6 mm, font: bold, at: [ty, 3 * step_h + 1.2 mm])
+    n4 = text("30", height: 2.6 mm, font: bold, at: [ty, 4 * step_h + 1 mm])
+    name = text("3 GAUGE", height: 4 mm, font: bold, at: [mid_y, -5.5 mm], align: center)
+  }
+  label = cut(label_plan, depth: 0.6 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(gauge.start, at: [0, 0])
+}

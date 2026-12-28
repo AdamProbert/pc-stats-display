@@ -11,7 +11,7 @@ This folder holds what we need to know before building the under-monitor stats d
 
 - **Phase 1 (app on the simulator)** has everything it needs. The Python packages are installed in `.venv` and the upstream code runs on Windows.
 - **Phase 2 (flashing)** has its files downloaded and checksummed. It still needs some soldering and your go-ahead.
-- **Phase 4 (mount)** has the main board dimensions. The next step is the fit-check prints.
+- **Phase 4 (mount)** has the main board dimensions. The next step is printing the fit-check parts in [cad/fit-check](../cad/fit-check/README.md).
 
 The display is already plugged into this PC and shows up as `2011:0221`, "M7-TFT". That is the ID the firmware docs give for stock firmware. I only read what Windows reports about it, I didn't open the drive.
 

@@ -1,0 +1,34 @@
+partdown 3
+// The parts on the monitor, and the screen in its frame below. The two groups don't join yet.
+assembly "Stats screen fit check" {
+  use monitor = part("monitor_edge.part")
+  use clip = part("clip.part")
+  use wedge = part("wedge.part")
+  use gauge = part("edge_gauge.part")
+  use board = part("board.part")
+  use plug = part("usb_plug.part")
+  use board_frame = part("board_frame.part")
+  use bezel = part("bezel_card.part")
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint monitor_at = fixed(origin, monitor.seat, same_way: true)
+  frame clip_at = place(origin: [-38 mm, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint clip_on = fixed(clip_at, clip.seat, same_way: true)
+  // The wedge's flat side is against the monitor's back
+  // Pull the wedge out sideways to free the clip
+  frame wedge_at = place(origin: [-67.5 mm, monitor.thick, 14 mm], z: [1, 0, 0], x: [0, 0, 1])
+  joint wedge_in = prismatic(wedge_at, wedge.slide, same_way: true, limit: 0..48 mm, at: 0 mm)
+  // The gauge stops on the step below the monitor's thickness
+  frame gauge_at = place(origin: [64 mm, 0, -5 mm], z: [0, 0, 1], x: [1, 0, 0])
+  joint gauge_on = fixed(gauge_at, gauge.seat, same_way: true)
+
+  frame screen_at = place(origin: [0, 12 mm, -58 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  joint board_at = fixed(screen_at, board.seat, same_way: true)
+  joint plug_in = fixed(board.seat, plug.seat, same_way: true)
+  // Both screen pieces go on from the front
+  joint frame_on = prismatic(board.front_way, board_frame.front_way, same_way: true, limit: 0..20 mm, at: 0 mm)
+  joint bezel_on = prismatic(board.front_way, bezel.front_way, same_way: true, limit: 0..40 mm, at: 0 mm)
+  // why: the frame has to come off after the card, so the two are not swept together
+  check no_collisions(sweep: [])
+  check clearance(plug, board_frame) >= 0.4 mm
+}

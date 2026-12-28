@@ -117,7 +117,7 @@ On the J1 cable the red wire goes to RST. 5V is the teal one and VSS (ground) is
 
 ## Monitors
 
-Windows reports 2 ASUS monitors. The names it gives are cut short, You confirmed the VG32VQ. The other is my best match.
+Windows reports 2 ASUS monitors. The names it gives are cut short. You confirmed the VG32VQ. The other is my best match.
 
 | | VG32V | VP28U |
 |---|---|---|

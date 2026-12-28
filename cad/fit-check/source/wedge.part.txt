@@ -1,0 +1,34 @@
+partdown 3
+// Slides in sideways between the monitor's back and the clip. Flat side to the monitor.
+part "5 Wedge" {
+  material "PETG"
+  color "#58a6a0"
+  made by print(walls: 3, infill: 40)
+  or made by print(walls: 3, infill: 40), material "PLA"
+  param length = 64 mm in 40..90 mm "Length"
+  param tall = 16 mm in 10..25 mm "Height"
+  param thin = 1.4 mm in 0.8..2 mm "Thin end"
+  param slope: ratio = 0.04 in 0.02..0.08 "Thickness gained per mm"
+  sketch side on xz { section = polygon([[0, 0], [length, 0], [length, thin + slope * length], [0, thin]]) }
+  wedge = extrude(side, tall)
+  // Thumb block to push and pull
+  sketch thumb_plan on xz { thumb = rect(5 mm, 9 mm, center: [length + 2 mm, 4.5 mm], corner: 1 mm) }
+  thumb = extrude(thumb_plan, tall)
+  // Lines where the wedge is 2, 2.5, 3 and 3.5 mm thick
+  let at_t = formula(v, is: (thin - v) / slope)
+  sketch mark_plan on place(origin: [0, 0, thin], z: [-slope, 0, 1], x: [-1, 0, -slope]) {
+    line_a = rect(0.6 mm, 5 mm, center: [at_t(2 mm), 13.5 mm])
+    line_b = rect(0.6 mm, 5 mm, center: [at_t(2.5 mm), 13.5 mm])
+    line_c = rect(0.6 mm, 5 mm, center: [at_t(3 mm), 13.5 mm])
+    line_d = rect(0.6 mm, 5 mm, center: [at_t(3.5 mm), 13.5 mm])
+    n_a = text("2", height: 3 mm, font: bold, at: [at_t(2 mm), 7.4 mm], align: center)
+    n_b = text("2.5", height: 3 mm, font: bold, at: [at_t(2.5 mm), 7.4 mm], align: center)
+    n_c = text("3", height: 3 mm, font: bold, at: [at_t(3 mm), 7.4 mm], align: center)
+    n_d = text("3.5", height: 3 mm, font: bold, at: [at_t(3.5 mm), 7.4 mm], align: center)
+    name = text("5 WEDGE", height: 3 mm, font: bold, at: [-length / 2, 2 mm], align: center)
+  }
+  marks = cut(mark_plan, depth: 0.4 mm)
+  frame slide = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, -1, 0])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(wedge.bottom, at: [0, 0])
+}

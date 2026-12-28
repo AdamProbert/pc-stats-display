@@ -1,0 +1,75 @@
+partdown 3
+// Printed pegs up. Same axes as the board: +Z is the back of the screen.
+part "1 Board frame" {
+  use board = part("board.part")
+  use plug = part("usb_plug.part")
+  material "PETG"
+  color "#e8833a"
+  made by print(walls: 3, infill: 25)
+  or made by print(walls: 3, infill: 25), material "PLA"
+
+  param plate = 2 mm in 1.6..4 mm "Plate thickness"
+  param peg_d = 2.7 mm in 2.4..3 mm "Pegs for the 3 mm holes"
+  param peg_l = 3.6 mm in 2..6 mm "Peg length"
+  param window_gap = 1.5 mm in 0.5..3 mm "Gap drawn round the screen panel"
+  param edge_gap = 0.5 mm in 0.2..1 mm "Gap round the board's edge"
+  param plug_gap = 0.5 mm in 0.2..1 mm "Gap each side of the USB plug"
+  let bx = formula(v, is: board.pcb_w / 2 - v)
+  let by = formula(v, is: v - board.pcb_h / 2)
+  let rim = 2 mm
+  let left = -(edge_gap + rim)
+  let right = board.pcb_w + 5.5 mm
+  let low = -(edge_gap + rim)
+  let high = board.pcb_h + edge_gap + rim
+
+  // The plate sits against the front of the board
+  sketch plate_plan on xy {
+    all = rect(right - left, high - low, center: [bx((left + right) / 2), by((low + high) / 2)], corner: 2 mm)
+    window = rect(board.panel_w + 2 * window_gap, board.panel_h + 2 * window_gap, center: [board.panel_cx, board.panel_cy], corner: 0.8 mm)
+    ribbon_room = rect(12 mm, 18 mm, center: [bx(95.5 mm), by(21 mm)], corner: 0.8 mm)
+    outline = all - (window + ribbon_room)
+  }
+  plate_body = extrude(plate_plan, plate, down: true)
+
+  // Four pegs check the mounting holes
+  sketch peg_plan on xy(-0.5 mm) { pegs = repeat(circle(d: peg_d), at: grid(center: [0, 0], count: [2, 2], step: [board.pcb_w - 2 * board.hole_x, board.pcb_h - 2 * board.hole_y])) }
+  pegs = extrude(peg_plan, peg_l + 0.5 mm)
+  peg_tips = chamfer(edges(pegs.end, pegs.sides), 0.5 mm)
+
+  // Low fences check the board's outline
+  sketch fence_plan on xy(-0.5 mm) {
+    left_a = rect(rim, 9 mm, center: [bx(left + rim / 2), by(10 mm)])
+    left_b = rect(rim, 9 mm, center: [bx(left + rim / 2), by(51 mm)])
+    low_a = rect(14 mm, rim, center: [bx(22 mm), by(low + rim / 2)])
+    low_b = rect(14 mm, rim, center: [bx(85 mm), by(low + rim / 2)])
+    high_a = rect(14 mm, rim, center: [bx(22 mm), by(high - rim / 2)])
+    high_b = rect(14 mm, rim, center: [bx(85 mm), by(high - rim / 2)])
+    right_a = rect(rim, 7 mm, center: [bx(board.pcb_w + edge_gap + rim / 2), by(5 mm)])
+  }
+  fences = extrude(fence_plan, 2.5 mm)
+
+  // Two posts check the room for the USB plug
+  let half_slot = plug.body_w / 2 + plug_gap
+  let gate_x = bx(board.pcb_w + 3 mm)
+  sketch post_plan on xy(-0.5 mm) {
+    lower = rect(4 mm, 4 mm, center: [gate_x, by(board.usb_y - half_slot - 2 mm)])
+    upper = rect(4 mm, 4 mm, center: [gate_x, by(board.usb_y + half_slot + 2 mm)])
+  }
+  posts = extrude(post_plan, board.usb_z + plug.body_h / 2 + 1.2 mm)
+  // why: the plug hangs slightly in front of the board, so the plate dips under it
+  sketch dip_plan on xy { dip = rect(7.8 mm, 2 * half_slot, center: [bx(board.pcb_w + 2.9 mm), by(board.usb_y)]) }
+  dip = cut(dip_plan, depth: plug.body_h / 2 - board.usb_z + 0.7 mm)
+
+  // Labels, read from the peg side
+  sketch label_plan on xy {
+    name = turn(text("1 BOARD", height: 4.5 mm, font: bold, at: [0, 0], align: center), 90 deg)
+    placed_name = move(name, by: [bx(3.2 mm), 0])
+    usb = turn(text("USB", height: 4 mm, font: bold, at: [0, 0], align: center), 90 deg)
+    placed_usb = move(usb, by: [bx(107.6 mm), by(47 mm)])
+  }
+  label = cut(label_plan, depth: 0.6 mm)
+
+  frame front_way = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(plate_body.bottom, at: [0, 0])
+}

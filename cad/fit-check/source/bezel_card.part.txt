@@ -1,0 +1,44 @@
+partdown 3
+// Printed rims up. Drops onto the glass from the front.
+part "2 Bezel card" {
+  use board = part("board.part")
+  material "PETG"
+  color "#e8b23a"
+  made by print(walls: 3, infill: 25)
+  or made by print(walls: 3, infill: 25), material "PLA"
+
+  param face = 1.2 mm in 0.8..2 mm "Face thickness"
+  param rim_t = 1.2 mm in 0.8..2 mm "Rim thickness"
+  param rim_h = 2 mm in 1..2.4 mm "Rim height"
+  param fit = 0.3 mm in 0.1..0.6 mm "Gap round the panel, each side"
+  let glass = -board.panel_up
+  let out_w = board.panel_w + 2 * (fit + rim_t)
+  let out_h = board.panel_h + 2 * (fit + rim_t)
+
+  // The face has a window the size of the lit area
+  sketch face_plan on xy(glass) {
+    all = rect(out_w, out_h, center: [board.panel_cx, board.panel_cy], corner: 1.5 mm)
+    window = rect(board.lit_w, board.lit_h, center: [board.lit_cx, board.panel_cy])
+    outline = all - window
+  }
+  face_body = extrude(face_plan, face, down: true)
+
+  // Rims check the panel's outline
+  // why: the USB side is open in the middle, the touch ribbon folds round the glass there
+  sketch rim_plan on xy(glass - 0.4 mm) {
+    ring = rect(out_w, out_h, center: [board.panel_cx, board.panel_cy], corner: 1.5 mm) - rect(out_w - 2 * rim_t, out_h - 2 * rim_t, center: [board.panel_cx, board.panel_cy])
+    gap = rect(8 mm, 41 mm, center: [board.panel_cx - out_w / 2, board.panel_cy])
+    outline = ring - gap
+  }
+  rims = extrude(rim_plan, rim_h + 0.4 mm)
+
+  sketch label_plan on xy(glass) {
+    name = turn(text("2 BEZEL", height: 4.5 mm, font: bold, at: [0, 0], align: center), 90 deg)
+    placed_name = move(name, by: [board.panel_cx - board.panel_w / 2 + 6 mm, board.panel_cy])
+  }
+  label = cut(label_plan, depth: 0.5 mm)
+
+  frame front_way = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(face_body.bottom, at: [0, 0])
+}
