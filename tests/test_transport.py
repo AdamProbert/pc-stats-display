@@ -1,4 +1,3 @@
-import filecmp
 from pathlib import Path
 
 import numpy as np
@@ -25,7 +24,8 @@ def test_copies_match_upstream():
         pytest.skip("vendor/ is not in git")
     ours = ROOT / "src" / "pcstats" / "mel007"
     for name in ("tools/mel007_host.py", "tools/mel007_sim.py", "pi/mel007_screen.py"):
-        assert filecmp.cmp(vendor / name, ours / Path(name).name, shallow=False), name
+        # as text, since git may change the line endings
+        assert (vendor / name).read_text("utf8") == (ours / Path(name).name).read_text("utf8"), name
 
 
 @pytest.mark.parametrize("kind", ["flat", "few colours", "many colours", "noise"])
