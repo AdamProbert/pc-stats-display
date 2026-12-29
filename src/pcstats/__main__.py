@@ -44,7 +44,7 @@ def main(argv=None):
                       is_sample=lambda: bool(kind["now"])).run
     else:
         from .ports import open_display
-        app = App(lambda: open_display(cfg.port, cfg.rotation), ui, snapshot, cfg.refresh_s)
+        app = App(lambda: open_display(cfg.port, cfg.rotation, cfg.flip), ui, snapshot, cfg.refresh_s)
         run = app.run
     for t in threads:
         t.start()

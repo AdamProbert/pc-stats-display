@@ -2,14 +2,14 @@
 
 This guide swaps the display's stock firmware for the open one, so the PC can draw on it over USB. We do it once with a Pico 2 as the programmer. After that, updates go over USB.
 
-Nothing here has been run on the display yet. The checksums, the file copies and the safety checks in the scripts have been tested without hardware. The scripts haven't been run with OpenOCD.
+Steps 1 to 5 and the erase dry run have been done on this display. The chip is locked, so there's no backup of the stock firmware. Nothing has been erased or written yet.
 
 The commands come from the upstream [jailbreak guide](https://github.com/Hohlmann13/anycubic-i3-mega-tft-open-firmware/blob/v0.4.1/docs/jailbreak.md). The scripts in `flash/` run them from the right folder, keep the logs in `vendor/anycubic-i3-mega-tft-open-firmware/logs/` and stop if something looks wrong.
 
 ## Before you start
 
 - **The erase can't be undone.** If the chip is locked (the one board upstream looked at was), the stock firmware can't be read, so it can't be backed up either. Erasing destroys it for good.
-- **Your board is a different revision.** Upstream tested on a 20180321 board, yours is 20180514. The parts match. The panel wiring might not, we'd only find out after the erase.
+- **Your board is a different revision.** Upstream tested on a 20180321 board, yours is 20180514. The parts match and so does the panel wiring, see [the panel test](#the-panel-test). The picture comes out flipped though.
 - **Hole 1 of J4 carries 5 V.** Leave it empty.
 
 If anything differs from what's written here, stop.
@@ -22,7 +22,8 @@ Run them from the root of this project.
 |---|---|---|
 | `00-check-files.ps1` | Checks the downloads against their checksums | No |
 | `01-copy-files.ps1` | Copies the firmware to where upstream expects it | No |
-| `02-lock-check.ps1` | Reads the device ID and the lock bit | No, it pauses the display for a moment |
+| `02-lock-check.ps1` | Reads the device ID and the lock bit | No, but the display stops until you replug it |
+| `link-test.ps1` | Counts how often the wires drop out | No, but the display stops until you replug it |
 | `03-backup-twice.ps1` | Reads the whole chip twice and compares | No |
 | `04-erase-dry-run.ps1` | Goes through the erase checks without erasing | No |
 | `05-flash-bootloader.ps1` | Writes the bootloader | **Yes** |
@@ -80,7 +81,9 @@ With everything unplugged, use the multimeter to check that neighbouring holes d
 powershell -ExecutionPolicy Bypass -File flash\02-lock-check.ps1
 ```
 
-The device ID has to be `0x10012008`. After that it depends on the lock.
+The device ID has to be `0x10012008`. The display stops working after this check and its drive disappears, unplugging it and plugging it back in fixes that. The dry run does the same.
+
+What comes next depends on the lock.
 
 - **LOCKED.** Go to step 6. No backup is possible.
 - **NOT LOCKED.** Run the backup below, then skip to step 7.
@@ -90,6 +93,14 @@ powershell -ExecutionPolicy Bypass -File flash\03-backup-twice.ps1
 ```
 
 If it says `SWD ack not OK` or `cannot read IDR`, the 2 signal wires are probably swapped. That does no harm.
+
+### Do the wires hold?
+
+```powershell
+powershell -ExecutionPolicy Bypass -File flash\link-test.ps1
+```
+
+This has to end with LINK OK. On the first try the wires dropped out a few times a second at any speed, a slower clock made no difference. The chip didn't reset during the drops, so look at the solder joints and the ground wire first.
 
 ## 6. The erase
 
@@ -105,11 +116,15 @@ It needs an explicit yes from you at that point, being ready to start this guide
 
 After the erase, unplug the display, plug it back in and run the lock check again. It should say NOT LOCKED with `CONFIG0 0xffffffff`.
 
-### Can we test the panel first?
+### The panel test
 
-Maybe. Upstream has a small colour bar program that runs from the chip's memory and leaves the flash alone. If it ran on the locked chip, we'd know the panel wiring matches before erasing anything.
+We tested the panel before erasing anything. The lock hides the flash, the pins can still be read and set over the debug wires.
 
-Upstream only describes it for a chip that's already erased, so I don't know if the lock lets us load it. It isn't in the release either, we'd need the Arm compiler to build it. I think it's worth sorting out before you decide on the erase.
+- The stock firmware uses the same pins as outputs as the open firmware does.
+- Squares drawn over the debug wires came out in the right colours, so the data lines are in the right order.
+- With upstream's settings the picture is flipped top to bottom. Sending `0x68` instead of `0x28` for panel command `0x36` fixes it.
+
+The app sends that when it connects (`flip = true` in `config.toml`). The firmware's own start screen will still be flipped. We can't test touch until the new firmware is on, it might need its own correction.
 
 ## 7. Write the bootloader and the firmware
 
@@ -121,7 +136,7 @@ powershell -ExecutionPolicy Bypass -File flash\05-flash-bootloader.ps1
 powershell -ExecutionPolicy Bypass -File flash\06-flash-firmware.ps1
 ```
 
-The display should now show a blue bar with "MEL007 OPEN FIRMWARE". Touching it paints red dots.
+The display should now show a blue bar with "MEL007 OPEN FIRMWARE", flipped top to bottom. Touching it paints red dots, they might not land under your finger.
 
 ## 8. Start the bootloader first
 

@@ -15,6 +15,10 @@ port = "auto"
 # 0 or 180, turns the picture and the touch together
 rotation = 0
 
+# This display (board 20180514) draws upside down with upstream's settings.
+# Only affects the picture, touch still has to be measured.
+flip = true
+
 # The i7-14700KF has 8 P-cores with 2 threads each, they come first
 p_threads = 16
 

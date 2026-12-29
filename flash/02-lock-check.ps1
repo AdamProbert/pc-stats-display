@@ -1,5 +1,5 @@
-# READ ONLY. Reads the device ID and the lock bit. The display's program is
-# stopped for a moment and carries on afterwards.
+# READ ONLY. Reads the device ID and the lock bit. This resets the chip. A locked
+# one then stays stopped until the display is unplugged and plugged back in.
 . "$PSScriptRoot\common.ps1"
 $log = Invoke-OpenOcd @('-f', 'tools/nuc120_readonly.cfg') 'nuc120_check.txt'
 $s = Read-ChipState $log

@@ -23,6 +23,7 @@ The last one draws every page in every look into `docs/ui` and prints the size a
 - **Never erase the chip without an explicit yes from the user at that moment.** It permanently destroys the stock firmware. "Let's flash" doesn't count as that yes. Don't add the erase command to a script or to our docs.
 - Go through [docs/flashing.md](docs/flashing.md) one step at a time. Stop if anything differs from what it says.
 - J4 wiring is Pico 2 GP2 to hole 3 (SWCLK), GP3 to hole 2 (SWDIO) and GND to hole 5. Hole 1 is 5 V, leave it empty. Never connect the Pico's 3V3, VBUS or VSYS, the display has its own Mini-USB power.
+- Run `flash/link-test.ps1` before anything that erases or writes. It has to say LINK OK, the wires have dropped out before.
 - With stock firmware the display shows up as a USB drive. Don't write to it.
 
 ## How the app fits together
@@ -35,6 +36,7 @@ The last one draws every page in every look into `docs/ui` and prints the size a
 ## Things to watch out for
 
 - Don't use psutil's disk counters. They open every physical drive, including the display. `providers/pdh.py` reads only the drives listed in `config.toml`.
+- This panel draws flipped compared with upstream's board. `flip` in `config.toml` handles it, touch hasn't been measured yet.
 - `src/pcstats/mel007` is copied from upstream and a test compares it with the original. Don't edit it.
 - `vendor/` and `resources/downloads/` aren't in git. Upstream is pinned to a commit in `flash/common.ps1`.
 - The Claude and next meeting pages show made-up numbers and have to keep their SAMPLE tag until they're connected to something real.
