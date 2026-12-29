@@ -3,7 +3,7 @@ import json
 import numpy as np
 import pytest
 
-from pcstats.calibrate import POINTS, calibrate
+from pcstats.calibrate import POINTS, STEADY, calibrate, wait_press
 from pcstats.mel007 import host, screen
 from pcstats.transport import Display, TimedSim
 
@@ -46,3 +46,27 @@ def test_nobody_there(tmp_path):
     with pytest.raises(host.Mel007Error):
         go()
     assert not path.exists()
+
+
+class Finger:
+    def __init__(self, readings):
+        self.readings, self.beeps = iter(readings), 0
+
+    def touch(self):
+        return next(self.readings, (False, 0, 0))
+
+    def beep(self, ms):
+        self.beeps += 1
+
+
+def test_short_and_shaky_touches_are_ignored():
+    short = [(True, 100, 100)] * (STEADY - 1) + [(False, 0, 0)]
+    shaky = [(True, 500 + 300 * (i % 2), 900) for i in range(STEADY + 5)] + [(False, 0, 0)]
+    good = [(True, 2000 + i % 3, 1500) for i in range(STEADY)]
+    finger = Finger(short + shaky + good)
+    a, b = wait_press(finger, 5, poll=0)
+    assert abs(a - 2001) <= 1 and b == 1500 and finger.beeps == 1
+
+
+def test_no_press_in_time():
+    assert wait_press(Finger([]), 0.05, poll=0.001) is None

@@ -21,7 +21,7 @@ CALIBRATION = ROOT / "calibration.json"
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="pcstats")
     ap.add_argument("--preview", action="store_true", help="show a window, no hardware needed")
-    ap.add_argument("--calibrate", action="store_true", help="tap 5 crosses first, then run")
+    ap.add_argument("--calibrate", action="store_true", help="press 5 crosses first, then run")
     ap.add_argument("--sample", action="store_true", help="made-up numbers")
     ap.add_argument("--skin", choices=list(SKINS))
     ap.add_argument("--config", type=Path)
