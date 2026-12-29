@@ -24,7 +24,7 @@ The last one draws every page in every look into `docs/ui` and prints the size a
 - Go through [docs/flashing.md](docs/flashing.md) one step at a time. Stop if anything differs from what it says.
 - J4 wiring is Pico 2 GP2 to hole 3 (SWCLK), GP3 to hole 2 (SWDIO) and GND to hole 5. Hole 1 is 5 V, leave it empty. Never connect the Pico's 3V3, VBUS or VSYS, the display has its own Mini-USB power.
 - Run `flash/link-test.ps1` before anything that erases or writes. It has to say LINK OK, the wires have dropped out before.
-- With stock firmware the display shows up as a USB drive. Don't write to it.
+- The stock firmware has been erased and can't be restored. The display now runs the open firmware and shows up as a COM port.
 
 ## How the app fits together
 
@@ -40,7 +40,7 @@ The last one draws every page in every look into `docs/ui` and prints the size a
 - `src/pcstats/mel007` is copied from upstream and a test compares it with the original. Don't edit it.
 - `vendor/` and `resources/downloads/` aren't in git. Upstream is pinned to a commit in `flash/common.ps1`.
 - The Claude and next meeting pages show made-up numbers and have to keep their SAMPLE tag until they're connected to something real.
-- Speeds in the docs are simulator estimates until someone measures the real display.
+- The simulator is about a quarter too fast for full pages compared with the real display. The measured numbers are in the README.
 
 ## Working here
 

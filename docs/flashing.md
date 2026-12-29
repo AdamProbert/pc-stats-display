@@ -2,7 +2,7 @@
 
 This guide swaps the display's stock firmware for the open one, so the PC can draw on it over USB. We do it once with a Pico 2 as the programmer. After that, updates go over USB.
 
-Steps 1 to 5 and the erase dry run have been done on this display. The chip is locked, so there's no backup of the stock firmware. Nothing has been erased or written yet.
+Steps 1 to 7 and the ping in step 9 have been done on this display. The chip was locked, so there's no backup of the stock firmware and it's gone. Step 8 is still to do.
 
 The commands come from the upstream [jailbreak guide](https://github.com/Hohlmann13/anycubic-i3-mega-tft-open-firmware/blob/v0.4.1/docs/jailbreak.md). The scripts in `flash/` run them from the right folder, keep the logs in `vendor/anycubic-i3-mega-tft-open-firmware/logs/` and stop if something looks wrong.
 

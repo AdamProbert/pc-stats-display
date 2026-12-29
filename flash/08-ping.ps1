@@ -3,7 +3,7 @@ param([string]$Port)
 . "$PSScriptRoot\common.ps1"
 if (-not $Port) {
     Push-Location (Join-Path $Root 'src')
-    try { $found = @(& $Python -c 'from pcstats.ports import find_ports; print(*find_ports(), sep="\n")' | Where-Object { $_ }) }
+    try { $found = @(& $Python -c 'from pcstats.ports import find_ports; print(*find_ports(), sep=chr(10))' | Where-Object { $_ }) }
     finally { Pop-Location }
     if ($found.Count -ne 1) { throw "Found $($found.Count) displays with the new firmware. Name the port with -Port COMx." }
     $Port = $found[0]

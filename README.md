@@ -11,8 +11,8 @@ A small touchscreen that hangs under my monitor and shows what the PC is doing. 
 | App, in a preview window | Works with real numbers from this PC |
 | Look | Handheld dark, the other 4 are still there to switch to |
 | Claude and next meeting pages | Mock-ups, the numbers are made up and tagged SAMPLE |
-| Display firmware | Ready to flash, not done yet |
-| Running on the real display | Written, never tried on hardware |
+| Display firmware | Flashed, version 0.4.0 |
+| Running on the real display | Draws every page. Touch is not calibrated yet |
 | Mount | Being designed |
 
 ## Try it
@@ -60,7 +60,7 @@ To add a number, write a provider, add it to `from_config` in `providers/__init_
 
 ## How fast is it?
 
-The upstream author measured about 173 KB/s on Windows. Based on that, a full page takes 65 to 240 ms to appear depending on the look. The once-a-second update of the main page takes around 65 to 90 ms. These are estimates from the simulator, we'll need to measure the real thing.
+On the real display a full page takes 200 to 320 ms to appear in Handheld dark (90 ms for the idle screen). The once-a-second update of the main page took 27 to 92 ms over 10 updates. The simulator uses the upstream author's 173 KB/s and comes out about a quarter too fast for full pages.
 
 ```powershell
 $env:PYTHONPATH = 'src'; .venv\Scripts\python -m pcstats.shots docs/ui
