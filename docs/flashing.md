@@ -100,7 +100,7 @@ If it says `SWD ack not OK` or `cannot read IDR`, the 2 signal wires are probabl
 powershell -ExecutionPolicy Bypass -File flash\link-test.ps1
 ```
 
-This has to end with LINK OK. On the first try the wires dropped out a few times a second at any speed, a slower clock made no difference. The chip didn't reset during the drops, so look at the solder joints and the ground wire first.
+This has to end with LINK OK. On the first try the wires dropped out a few times a second at any speed, a slower clock made no difference. It was dirt. Some tip tinner had been spilt on the board, which can conduct, and wiping it down with IPA fixed it. After that there were 0 failures in about 244,000 reads. If it comes back, clean the board and look for solder between holes 3 and 4.
 
 ## 6. The erase
 
