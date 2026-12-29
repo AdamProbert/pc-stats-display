@@ -9,7 +9,7 @@ The commands come from the upstream [jailbreak guide](https://github.com/Hohlman
 ## Before you start
 
 - **The erase can't be undone.** If the chip is locked (the one board upstream looked at was), the stock firmware can't be read, so it can't be backed up either. Erasing destroys it for good.
-- **Your board is a different revision.** Upstream tested on a 20180321 board, yours is 20180514. The parts match and so does the panel wiring, see [the panel test](#the-panel-test). The picture comes out flipped though.
+- **Your board is a different revision.** Upstream tested on a 20180321 board, yours is 20180514. The parts match and so does the panel wiring, see [the panel test](#the-panel-test). The picture is the right way up with upstream's settings too.
 - **Hole 1 of J4 carries 5 V.** Leave it empty.
 
 If anything differs from what's written here, stop.
@@ -122,9 +122,8 @@ We tested the panel before erasing anything. The lock hides the flash, the pins 
 
 - The stock firmware uses the same pins as outputs as the open firmware does.
 - Squares drawn over the debug wires came out in the right colours, so the data lines are in the right order.
-- With upstream's settings the picture is flipped top to bottom. Sending `0x68` instead of `0x28` for panel command `0x36` fixes it.
 
-The app sends that when it connects (`flip = true` in `config.toml`). The firmware's own start screen will still be flipped. We can't test touch until the new firmware is on, it might need its own correction.
+At first I thought the picture was mirrored on this board, it isn't. Upstream's setting (`0x28` for panel command `0x36`) is the right one. Drawing text in all 4 orientations at once settled it, coloured squares are easy to misread.
 
 ## 7. Write the bootloader and the firmware
 
@@ -136,7 +135,7 @@ powershell -ExecutionPolicy Bypass -File flash\05-flash-bootloader.ps1
 powershell -ExecutionPolicy Bypass -File flash\06-flash-firmware.ps1
 ```
 
-The display should now show a blue bar with "MEL007 OPEN FIRMWARE", flipped top to bottom. Touching it paints red dots, they might not land under your finger.
+The display should now show a blue bar with "MEL007 OPEN FIRMWARE". Touching it paints red dots, they might not land under your finger.
 
 ## 8. Start the bootloader first
 

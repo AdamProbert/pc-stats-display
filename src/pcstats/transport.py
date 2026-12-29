@@ -6,9 +6,6 @@ from .mel007 import host, screen, sim
 LINK_BPS = 173_000              # payload rate measured by upstream on Windows
 ROUND_TRIP_S = 0.0002           # PING, same source
 FULL_FILL_S = 0.043             # filling all 480 x 320 pixels
-# Panel command 0x36 sets which way the picture is drawn. This is landscape with
-# the colours in the right order. FLIP_V draws it from the bottom up.
-MADCTL, LANDSCAPE, FLIP_V = 0x36, 0x28, 0x40
 PIXEL_S = FULL_FILL_S / (host.WIDTH * host.HEIGHT)
 
 
@@ -46,7 +43,7 @@ class TimedSim(sim.Mel007Sim):
 class Display:
     """Keeps a copy of what the panel shows and updates it."""
 
-    def __init__(self, dev, rotation=0, flip=False):
+    def __init__(self, dev, rotation=0):
         if rotation not in (0, 180):
             raise ValueError("rotation must be 0 or 180")
         self.dev, self.rotation = dev, rotation
@@ -54,8 +51,6 @@ class Display:
         self.version, flags = dev.ping_raw()    # also finds out about BLIT_PAL
         if flags & host.FLAG_BOOTLOADER:
             raise host.Mel007Error("the bootloader answered, not the firmware")
-        # The panel forgets this when it loses power, so it's sent on every connect
-        dev.raw(MADCTL, [LANDSCAPE | (FLIP_V if flip else 0)])
         self.last_bytes, self.last_rects = 0, 0
 
     def show(self, frame):

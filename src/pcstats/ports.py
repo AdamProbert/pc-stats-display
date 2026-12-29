@@ -13,7 +13,7 @@ def find_ports():
     return [p.device for p in list_ports.comports() if (p.vid, p.pid) in USB_IDS]
 
 
-def open_display(port="auto", rotation=0, flip=False):
+def open_display(port="auto", rotation=0):
     candidates = find_ports() if port == "auto" else [port]
     error = host.Mel007Error("no display found on USB")
     for device in candidates:
@@ -23,7 +23,7 @@ def open_display(port="auto", rotation=0, flip=False):
         try:
             ser.open()
             ser.reset_input_buffer()
-            return Display(host.Mel007(None, ser=ser), rotation, flip)
+            return Display(host.Mel007(None, ser=ser), rotation)
         except (host.Mel007Error, serial.SerialException, OSError) as e:
             error = e
             ser.close()

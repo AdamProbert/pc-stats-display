@@ -14,7 +14,6 @@ class Config:
     refresh_s: float = 1.0          # how often the numbers on screen change
     port: str = "auto"              # COMx, or auto to find the display by USB ID
     rotation: int = 0               # 0 or 180
-    flip: bool = False              # the panel draws from the bottom up
     p_threads: int = 16             # threads that belong to P-cores
     network_adapter: str = "auto"
     drives: list = field(default_factory=lambda: ["C:"])
@@ -26,8 +25,6 @@ class Config:
             raise ValueError("skin must be one of " + ", ".join(SKINS))
         if self.rotation not in (0, 180):
             raise ValueError("rotation must be 0 or 180")
-        if not isinstance(self.flip, bool):
-            raise ValueError("flip must be true or false")
         bad = [p for p in self.pages if p not in ORDER]
         if bad or not self.pages:
             raise ValueError("pages must be some of " + ", ".join(ORDER))

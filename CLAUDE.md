@@ -36,7 +36,7 @@ The last one draws every page in every look into `docs/ui` and prints the size a
 ## Things to watch out for
 
 - Don't use psutil's disk counters. They open every physical drive, including the display. `providers/pdh.py` reads only the drives listed in `config.toml`.
-- This panel draws flipped compared with upstream's board. `flip` in `config.toml` handles it, touch hasn't been measured yet.
+- Touch positions come from `calibration.json`, made by running the app with `--calibrate`. The numbers are for this one display.
 - `src/pcstats/mel007` is copied from upstream and a test compares it with the original. Don't edit it.
 - `vendor/` and `resources/downloads/` aren't in git. Upstream is pinned to a commit in `flash/common.ps1`.
 - The Claude and next meeting pages show made-up numbers and have to keep their SAMPLE tag until they're connected to something real.

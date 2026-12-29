@@ -41,6 +41,8 @@ Mouse clicks are touches.
 | H | Pretends the PC is running hot, with sample numbers |
 | Z | Changes the window size |
 
+On the real display, run it without `--preview`. The first time, add `--calibrate` and tap the 5 crosses so touches land in the right place.
+
 Add `--sample` for made-up numbers or `--skin comic-ink` to start with a certain look. The rest of the settings are in [config.toml](config.toml).
 
 ## How it works

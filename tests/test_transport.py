@@ -102,16 +102,6 @@ def test_rotation_turns_picture_and_touch():
     assert display.to_screen(x, y) == (20, 10)
 
 
-@pytest.mark.parametrize("flip, value", [(False, 0x28), (True, 0x68)])
-def test_panel_orientation_is_sent_on_connect(flip, value):
-    sim = TimedSim(realtime=False)
-    sent, real = [], sim.write
-    sim.write = lambda data: (sent.append(bytes(data)), real(data))[1]
-    Display(host.Mel007(None, ser=sim), flip=flip)
-    raw = [d for d in sent if d[1] == host.CMD_RAW]
-    assert len(raw) == 1 and raw[0][4:6] == bytes([0x36, value])
-
-
 def test_bootloader_is_not_taken_for_the_firmware():
     sim = TimedSim(realtime=False)
     sim.bootloader = True
