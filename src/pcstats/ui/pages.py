@@ -2,7 +2,9 @@
 
 Add a metric: write a provider, then a function here that draws it in a tile.
 """
-from .canvas import HEIGHT, WIDTH, Canvas, Rect
+from datetime import timedelta
+
+from .canvas import HEIGHT, WIDTH, Canvas, Rect, mix
 
 ORDER = ("home", "gpu", "claude", "clock")
 DETAILS = {"cpu": "home", "ram": "home", "net": "home", "disk": "home"}
@@ -30,12 +32,12 @@ def number(c, skin, x, y, value, unit, size, fill=None, anchor="l", fit=None):
     """A big number with a smaller unit after it; y is the baseline. It shrinks
     if it would be wider than fit."""
     usize = max(16, int(size * 0.5))
-    while fit and c.text_w(value, skin.numbers, size) + 3 + c.text_w(unit, skin.words, usize) > fit:
+    while fit and c.digits_w(value, skin.numbers, size) + 3 + c.text_w(unit, skin.words, usize) > fit:
         size -= 2
-    w = c.text_w(value, skin.numbers, size)
+    w = c.digits_w(value, skin.numbers, size)
     if anchor == "r":
         x -= w + 3 + c.text_w(unit, skin.words, usize)
-    c.text(x, y, value, skin.numbers, size, fill or skin.fg)
+    c.digits(x, y, value, skin.numbers, size, fill or skin.fg)
     c.text(x + w + 3, y, unit, skin.words, usize, skin.dim)
     return x + w
 
@@ -85,7 +87,7 @@ def ram_tile(c, skin, r, s):
     d = s.get("ram")
     v = d and d["percent"]
     size = min(52, int((r.h - 36) / 0.78))
-    number(c, skin, r.x, r.y + int(size * 0.76), pct(v), "%", size)
+    number(c, skin, r.x, r.y + int(size * 0.76), pct(v), "%", size, fit=r.w)
     c.text(r.x, r.b - 20, "%.0f of %.0f GB" % (d["used"] / GB, d["total"] / GB) if d else "",
            skin.words, 16, skin.dim)
     skin.bar(c, Rect(r.x, r.b - 13, r.w, 13), (v or 0) / 100, level(skin, v, skin.s["ram"], 85, 95))
@@ -99,7 +101,7 @@ def net_tile(c, skin, r, s):
         n, unit = rate(d[key])
         c.arrow(r.x + 8, base - 12, 16, way, skin.s[key])
         size = 36
-        while 22 + c.text_w(n, skin.numbers, size) + 5 + c.text_w(unit, skin.words, 16) > r.w:
+        while 22 + c.digits_w(n, skin.numbers, size) + 5 + c.text_w(unit, skin.words, 16) > r.w:
             size -= 1
         x = number(c, skin, r.x + 22, base, n, "", size)
         c.text(x + 5, base, unit, skin.words, 16, skin.dim)
@@ -108,6 +110,8 @@ def net_tile(c, skin, r, s):
 def disk_tile(c, skin, r, s):
     d = s.get("disk") or {"drives": [], "read": None, "write": None}
     step = r.h // 2
+    if not d["drives"]:
+        number(c, skin, r.x, r.y + 39, "--", "%", 52, fit=r.w)
     for i, drv in enumerate(d["drives"][:2]):
         y = r.y + i * step
         c.text(r.x, y + 20, drv["name"], skin.words, 20, skin.fg)
@@ -119,6 +123,12 @@ def disk_tile(c, skin, r, s):
 def gpu_tile(c, skin, r, s):
     d = s.get("gpu")
     load, temp = (d["load"], d["temp"]) if d else (None, None)
+    if r.h < 125:                   # no room for a row of its own under the number
+        number(c, skin, r.x, r.y + 40, pct(load), "%", 52, fit=r.w)
+        number(c, skin, r.x, r.y + 74, pct(temp), "°C", 32, level(skin, temp, skin.fg, 75, 84))
+        skin.history(c, Rect(r.x, r.y + 82, r.w, r.h - 82), s.history("gpu.load"),
+                     skin.s["gpu"], n=32)
+        return
     number(c, skin, r.x, r.y + 56, pct(load), "%", 58)
     c.text(r.x, r.b - 42, "%s°C" % pct(temp), skin.numbers, 30, skin.fg)
     if temp is not None and temp >= 80 and skin.shouts:
@@ -151,34 +161,38 @@ def gpu(c, skin, s, ui):
            level(skin, temp, skin.fg, 75, 84), "r")
     y = r.y + big
     h = r.h - big - 62
-    skin.history(c, Rect(r.x, y, r.w, h), s.history("gpu.load"), skin.s["gpu"], n=60)
+    skin.history(c, Rect(r.x, y, r.w, h), s.history("gpu.load"), skin.s["gpu"], n=60,
+                 guides=True)
     c.text(r.x, r.b - 26, "VRAM", skin.words, 20, skin.fg)
     if d:
         c.text(r.r, r.b - 26, "%.1f of %.0f GB" % (d["mem_used"] / GB, d["mem_total"] / GB),
                skin.words, 20, skin.fg, "rs")
-        skin.bar(c, Rect(r.x, r.b - 18, r.w, 18), d["mem_used"] / d["mem_total"], skin.s["vram"])
+        full = d["mem_used"] / d["mem_total"]
+        skin.bar(c, Rect(r.x, r.b - 18, r.w, 18), full,
+                 level(skin, full * 100, skin.s["vram"], 85, 95))
     if temp is not None and temp >= 80:
         shout(c, skin, r.cx + 20, y + h // 2, "SIZZLE!", 64)
 
 
 def cpu(c, skin, s, ui):
     d = s.get("cpu")
-    r = skin.tile(c, skin.page_rect(), "CPU, 28 THREADS", None)
     cores = d["cores"] if d else []
+    r = skin.tile(c, skin.page_rect(), "CPU, %d THREADS" % len(cores) if cores else "CPU",
+                  "cpu" if skin.nav else None)
     number(c, skin, r.x, r.y + 58, pct(d and d["total"]), "%", 72)
     hx = r.x + 160
     skin.history(c, Rect(hx, r.y + 4, r.r - hx - (62 if skin.shouts else 0), 56),
-                 s.history("cpu.total"), skin.s["cpu"], n=40)
+                 s.history("cpu.total"), skin.s["cpu"], n=40, guides=True)
     p = min(s.p_threads, len(cores))
     bars = Rect(r.x, r.y + 72, r.w, r.h - 98)
-    pw = round((bars.w - 12) * p / max(1, len(cores)))
+    w = max(1, (bars.w - 14 - 3 * (len(cores) - 2)) // max(1, len(cores)))
     colours = core_colours(skin, cores, s.p_threads)
-    for x, w, a, b, label, col in (
-            (bars.x, pw, 0, p, "P-CORES", skin.s["cpu"]),
-            (bars.x + pw + 12, bars.w - 12 - pw, p, len(cores), "E-CORES", skin.s["cpu_e"])):
+    for a, b, label in ((0, p, "P-CORES"), (p, len(cores), "E-CORES")):
         if b > a:
-            skin.columns(c, Rect(x, bars.y, w, bars.h), cores[a:b], colours[a:b], 3)
-            c.text(x + w // 2, r.b + 1, label, skin.words, 17, skin.dim, "ms")
+            group = (b - a) * (w + 3) - 3
+            x = bars.r - group if a else bars.x
+            skin.columns(c, Rect(x, bars.y, group, bars.h), cores[a:b], colours[a:b], 3, w=w)
+            c.text(x + group // 2, r.b + 1, label, skin.words, 17, skin.dim, "ms")
 
 
 def ram(c, skin, s, ui):
@@ -193,13 +207,15 @@ def ram(c, skin, s, ui):
             y = r.y + 136 + i * 28
             c.text(r.x, y, label, skin.words, 20, skin.dim)
             c.text(r.r, y, "%.1f of %.0f GB" % (used / GB, total / GB), skin.words, 20, skin.fg, "rs")
-    top = r.y + 176
+    top = r.y + 180
     if r.b - top > 30:
-        skin.history(c, Rect(r.x, top, r.w, r.b - top), s.history("ram.percent"), skin.s["ram"], n=60)
+        skin.history(c, Rect(r.x, top, r.w, r.b - top), s.history("ram.percent"), skin.s["ram"],
+                     n=60, guides=True)
 
 
 def _two_rates(c, skin, s, r, rows):
-    """Two rates one above the other, each with its history."""
+    """Two rates one above the other, each with its history. The graphs scale
+    to their own peak, so the peak is written next to them."""
     h = r.h // 2
     flat = h < 90                   # no room below the number: graph beside it
     for i, (value, hist, label, way, colour) in enumerate(rows):
@@ -207,17 +223,23 @@ def _two_rates(c, skin, s, r, rows):
         n, unit = rate(value)
         size = 38 if flat else 48
         base = y + size
-        if way:
-            c.arrow(r.x + 10, base - 13, 20, way, colour)
-        else:
-            c.text(r.x, base, label, skin.words, 26, colour)
+        c.arrow(r.x + 10, base - 13, 20, way, colour)
         x = number(c, skin, r.x + 32, base, n, "", size)
         c.text(x + 6, base, unit, skin.words, 20, skin.dim)
-        values = s.history(hist)
-        peak = max([1e5, *values])
         box = (Rect(r.x + 184, y + 8, r.w - 184, h - 14) if flat
                else Rect(r.x, y + 58, r.w, h - 66))
-        skin.history(c, box, values, colour, top=peak, n=40 if flat else 60)
+        bars = 40 if flat else 60
+        values = s.history(hist)[-(-(-box.w // (box.w // bars))):]     # the ones that fit
+        note = ("peak %s %s" % rate(max(values))) if values else ""
+        if h < 60:                      # no room for the peak
+            pass
+        elif flat:
+            c.text(r.x, base + 23, label, skin.words, 16, colour)
+            c.text(r.x + c.text_w(label, skin.words, 16) + 8, base + 23, note, skin.words, 16, skin.dim)
+        else:
+            c.text(r.r - (62 if skin.shouts and i == 0 else 0), base, note, skin.words, 18,
+                   skin.dim, "rs")
+        skin.history(c, box, values, colour, top=max([1e5, *values]), n=bars, guides=True)
 
 
 def net(c, skin, s, ui):
@@ -238,8 +260,8 @@ def disk(c, skin, s, ui):
                  level(skin, drv["percent"], skin.s["disk"], 85, 95))
     y = r.y + 100
     _two_rates(c, skin, s, Rect(r.x, y, r.w, r.b - y),
-               ((d["read"], "disk.read", "R", None, skin.s["down"]),
-                (d["write"], "disk.write", "W", None, skin.s["up"])))
+               ((d["read"], "disk.read", "READ", "down", skin.s["down"]),
+                (d["write"], "disk.write", "WRITE", "up", skin.s["up"])))
 
 
 def claude(c, skin, s, ui):
@@ -247,7 +269,7 @@ def claude(c, skin, s, ui):
     r = skin.tile(c, skin.page_rect(), "CLAUDE CODE", "claude", sample=True)
     number(c, skin, r.x, r.y + 64, "62", "%", 80)
     c.text(r.r, r.y + 34, "of this window", skin.words, 20, skin.fg, "rs")
-    c.text(r.r, r.y + 62, "resets 14:00", skin.words, 20, skin.dim, "rs")
+    c.text(r.r, r.y + 62, "resets 16:00", skin.words, 20, skin.dim, "rs")
     skin.bar(c, Rect(r.x, r.y + 80, r.w, 26), 0.62, skin.s["claude"])
     for i, (label, value) in enumerate((("Today", "4.2M tokens"), ("This week", "31M tokens"))):
         y = r.y + 142 + i * 30
@@ -255,16 +277,24 @@ def claude(c, skin, s, ui):
         c.text(r.r, y, value, skin.words, 22, skin.fg, "rs")
     top = r.y + 188
     if r.b - top > 34:
-        skin.columns(c, Rect(r.x, top, r.w, r.b - top), (35, 60, 82, 20, 12, 74, 52),
-                     [skin.s["claude"]] * 7, gap=6)
+        past = mix(skin.s["claude"], skin.track, 0.5)
+        w = (r.w - 6 * 6) // 7
+        skin.columns(c, Rect(r.x, top, r.w, r.b - top - 16), (35, 60, 82, 20, 12, 74, 52),
+                     [past] * 6 + [skin.s["claude"]], gap=6, w=w, align="l")
+        for i in range(7):
+            day = s.now - timedelta(days=6 - i)
+            c.text(r.x + i * (w + 6) + w // 2, r.b + 3, day.strftime("%a").upper(), skin.words, 15,
+                   skin.dim if i < 6 else skin.fg, "ms")
 
 
 def clock(c, skin, s, ui):
     r = skin.tile(c, skin.page_rect(), None, "clock")
     now = s.now
-    size = 112 if skin.numbers != "archivo" else 104
-    c.text(r.cx, r.y + 100, now.strftime("%H:%M"), skin.numbers, size, skin.fg, "ms")
-    c.text(r.cx, r.y + 138, "%s %d %s" % (now.strftime("%A"), now.day, now.strftime("%B")),
+    size = 124 if skin.numbers == "geist-mono" else 112 if skin.numbers != "archivo" else 104
+    face, text = skin.numbers, now.strftime("%H:%M")
+    c.digits(r.cx - c.digits_w(text, face, size) / 2, r.y + (108 if r.h > 240 else 98), text, face, size,
+             skin.fg)
+    c.text(r.cx, r.y + (150 if r.h > 240 else 134), "%s %d %s" % (now.strftime("%A"), now.day, now.strftime("%B")),
            skin.words, 24, skin.dim, "ms")
     y = r.b - 66
     c.rect((r.x, y - 10, r.w, 2), skin.track)
@@ -319,8 +349,9 @@ class Ui:
                 self.target("close", skin.close_rect(), "close")
                 skin.draw_close(c, self.pressed == "close")
             if self.frozen:
-                c.rrect(Rect(WIDTH // 2 - 46, HEIGHT - 32, 92, 28), 6, skin.hot)
-                c.text(WIDTH // 2, HEIGHT - 18, "HELD", skin.words, 20, "#FFFFFF", "mm")
+                x, y = skin.held_at(self.page)
+                c.rrect(Rect(x, y, 70, 26), 5, skin.hot)
+                c.text(x + 35, y + 13, "HELD", skin.words, 18, "#FFFFFF", "mm")
         return c
 
     # ---- touch, in screen pixels ----

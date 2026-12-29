@@ -10,7 +10,9 @@ from pcstats.mel007 import host, screen
 from pcstats.preview import raw_touch
 from pcstats.sample import sample
 from pcstats.transport import Display, TimedSim
-from pcstats.ui.pages import ORDER, Ui
+from pcstats.store import Snapshot
+from pcstats.ui.canvas import Canvas, Rect
+from pcstats.ui.pages import ORDER, PAGES, Ui
 from pcstats.ui.skins import SKINS
 
 
@@ -48,6 +50,40 @@ def test_tiles_open_and_there_is_a_way_back(skin):
         assert ui.page == tile
         tap(ui, *centre(ui, "home" if ui.skin.nav else "close"))
         assert ui.page == "home"
+
+
+def test_handheld_main_page_shows_the_gpu_and_opens_it():
+    ui = ui_for()
+    assert "gpu" in SKINS["handheld-dark"].home_tiles()
+    r = next(t[1] for t in ui.targets if t[0] == "gpu" and t[2] == "open")
+    tap(ui, r.cx, r.cy)
+    assert ui.page == "gpu"
+
+
+@pytest.mark.parametrize("skin", SKINS)
+@pytest.mark.parametrize("page", PAGES)
+def test_pages_draw_without_any_readings(skin, page):
+    Ui(SKINS[skin], page).render(Snapshot({}, {}))
+
+
+def test_held_badge_covers_no_reading():
+    """Handheld puts it in the title row, above where any number starts."""
+    for page in ORDER:
+        ui = ui_for(page=page)
+        before = np.asarray(ui.render(sample()).img)
+        ui.frozen = sample()
+        ys, xs = np.nonzero((np.asarray(ui.render(sample()).img) != before).any(axis=2))
+        x, y = ui.skin.held_at(page)
+        assert ys.size and ys.max() < y + 26 and xs.min() >= x
+        if page != "clock":
+            assert ys.max() < 40
+
+
+def test_history_reaches_both_edges():
+    c, r = Canvas(), Rect(10, 10, 183, 40)
+    SKINS["handheld-dark"].history(c, r, [100] * 120, "#ffffff", n=40)
+    lit = np.nonzero(np.asarray(c.img)[r.y + 5].any(axis=1))[0]
+    assert lit.min() == r.x and r.r - 2 <= lit.max() < r.r
 
 
 def test_swipe_goes_round_all_pages():

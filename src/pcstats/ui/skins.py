@@ -80,16 +80,25 @@ class Skin:
             c.rect((x, r.b - h, w, h), colour)
             x += w + gap
 
-    def history(self, c, r, values, colour, top=100.0, n=40):
-        """Newest on the right, drawn as solid steps."""
+    def history(self, c, r, values, colour, top=100.0, n=40, guides=False):
+        """Newest on the right, drawn as solid steps. The oldest is cut off at
+        the left edge. Guides are lines at half and full scale."""
         w = max(1, r.w // n)
-        values = list(values)[-(r.w // w):]
-        x = r.r - len(values) * w
+        values = list(values)[-(-(-r.w // w)):]
+        if guides:
+            for y in (r.y, r.y + r.h // 2):
+                c.rect((r.x, y, r.w, 1), self.track)
         c.rect((r.x, r.b - 2, r.w, 2), self.track)
+        x = r.r - len(values) * w
         for v in values:
             h = max(2, round(min(max(v, 0) / top, 1.0) * r.h))
-            c.rect((x, r.b - h, w - 1 if w > 2 else w, h), colour)
+            x0 = max(x, r.x)
+            c.rect((x0, r.b - h, x + (w - 1 if w > 2 else w) - x0, h), colour)
             x += w
+
+    def held_at(self, page):
+        """Top left corner of the HELD badge."""
+        return WIDTH // 2 - 46, HEIGHT - 32
 
     def sample_tag(self, c, x, y):
         """Marks made-up numbers. x, y = top right corner."""
@@ -110,7 +119,7 @@ class Handheld(Skin):
     lcd, fg, dim, track = "#16171A", "#EDEBE6", "#A9A79F", "#2C2D32"
     warn, hot = "#FFB84D", "#E4372D"
     s = {"cpu": "#F6C21B", "cpu_e": "#F28B25", "ram": "#7AA2FF", "down": "#27B3C8",
-         "up": "#F28B25", "net": "#27B3C8", "disk": "#2DA24C", "gpu": "#2DA24C", "vram": "#B58BF0",
+         "up": "#F28B25", "net": "#27B3C8", "disk": "#B58BF0", "gpu": "#2DA24C", "vram": "#B58BF0",
          "temp": "#FFB84D", "claude": "#F28B25", "clock": "#EDEBE6"}
 
     def __init__(self, dark=True):
@@ -129,8 +138,13 @@ class Handheld(Skin):
 
     def home_tiles(self):
         x, w = self.RAIL + 4, WIDTH - self.RAIL - 10
-        return {"cpu": Rect(x, 6, w, 154), "ram": Rect(x, 166, 112, 148),
-                "net": Rect(x + 118, 166, 146, 148), "disk": Rect(x + 270, 166, w - 270, 148)}
+        return {"cpu": Rect(x, 6, 230, 164), "gpu": Rect(x + 236, 6, w - 236, 164),
+                "ram": Rect(x, 176, 120, 138), "net": Rect(x + 126, 176, 142, 138),
+                "disk": Rect(x + 274, 176, w - 274, 138)}
+
+    def held_at(self, page):
+        """In the title row, so it covers no reading."""
+        return (300 if page == "claude" else WIDTH - 80), 10
 
     def page_rect(self):
         return Rect(self.RAIL + 4, 6, WIDTH - self.RAIL - 10, HEIGHT - 12)
@@ -161,7 +175,8 @@ class Handheld(Skin):
             c.circle(cx, cy + 3, 22, mix(k, "#000000", 0.55))
             c.circle(cx, cy + down, 22, k)
             icon(c, page, cx, cy + down, 11, glyph, k)
-            c.text(cx, r.y + 69, self.NAV_LABELS[page], self.words, 15, self.ink, "mm")
+            c.text(cx, r.y + 69, self.NAV_LABELS[page], self.words, 15,
+                   self.ink if active == page else mix(self.ink, self.bg, 0.35), "mm")
 
 
 class Comic(Skin):

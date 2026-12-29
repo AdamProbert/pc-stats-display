@@ -125,6 +125,20 @@ class Canvas:
     def text_w(self, s, face, size):
         return int(font(face, size).getlength(s) + 0.5)
 
+    def digits(self, x, y, s, face, size, fill):
+        """Text from the baseline at x. Monospaced faces give . : and - a full
+        digit's width, which reads as a gap, so those are set tighter."""
+        for ch, w in self._advances(s, face, size):
+            self.text(x + w / 2, y, ch, face, size, fill, "ms")
+            x += w
+
+    def digits_w(self, s, face, size):
+        return int(sum(w for _, w in self._advances(s, face, size)) + 0.5)
+
+    def _advances(self, s, face, size):
+        tight = {".": 0.6, ":": 0.6, "-": 0.8} if face.endswith("mono") else {}
+        return [(ch, font(face, size).getlength(ch) * tight.get(ch, 1)) for ch in s]
+
     def arrow(self, cx, cy, size, direction, fill):
         """A chunky triangle: up, down, left or right."""
         s = size / 2

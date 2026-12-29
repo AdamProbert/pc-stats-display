@@ -60,7 +60,7 @@ To add a number, write a provider, add it to `from_config` in `providers/__init_
 
 ## How fast is it?
 
-The upstream author measured about 173 KB/s on Windows. Based on that, a full page takes 65 to 240 ms to appear depending on the look. The once-a-second update of the main page takes around 90 to 120 ms. These are estimates from the simulator, we'll need to measure the real thing.
+The upstream author measured about 173 KB/s on Windows. Based on that, a full page takes 65 to 240 ms to appear depending on the look. The once-a-second update of the main page takes around 65 to 90 ms. These are estimates from the simulator, we'll need to measure the real thing.
 
 ```powershell
 $env:PYTHONPATH = 'src'; .venv\Scripts\python -m pcstats.shots docs/ui
