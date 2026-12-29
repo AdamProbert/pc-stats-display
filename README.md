@@ -12,7 +12,7 @@ A small touchscreen that hangs under my monitor and shows what the PC is doing. 
 | Look | Handheld dark, the other 4 are still there to switch to |
 | Claude and next meeting pages | Mock-ups, the numbers are made up and tagged SAMPLE |
 | Display firmware | Flashed, version 0.4.0 |
-| Running on the real display | Draws every page. Touch is not calibrated yet |
+| Running on the real display | Works, including touch. You have to start the app yourself for now |
 | Mount | Being designed |
 
 ## Try it
