@@ -9,7 +9,7 @@ A small touchscreen that hangs under my monitor and shows what the PC is doing. 
 | Part | State |
 |---|---|
 | App, in a preview window | Works with real numbers from this PC |
-| Look | 5 to choose from, I haven't picked one yet |
+| Look | Handheld dark, the other 4 are still there to switch to |
 | Claude and next meeting pages | Mock-ups, the numbers are made up and tagged SAMPLE |
 | Display firmware | Ready to flash, not done yet |
 | Running on the real display | Written, never tried on hardware |

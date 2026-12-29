@@ -1,0 +1,46 @@
+# PC stats display
+
+A USB touchscreen under the monitor that shows PC stats. It's a salvaged Anycubic i3 Mega screen (board MEL007 20180514, NUC120 chip, 480x320, resistive touch) running open firmware. [README.md](README.md) covers what the app does and where the project is at, [docs/README.md](docs/README.md) has the hardware research.
+
+## Commands
+
+```powershell
+.venv\Scripts\python src --preview
+```
+
+```powershell
+.venv\Scripts\python -m pytest
+```
+
+```powershell
+$env:PYTHONPATH = 'src'; .venv\Scripts\python -m pcstats.shots docs/ui
+```
+
+The last one draws every page in every look into `docs/ui` and prints the size and time of each. Run it after a visual change and look at the images.
+
+## Hardware safety
+
+- **Never erase the chip without an explicit yes from the user at that moment.** It permanently destroys the stock firmware. "Let's flash" doesn't count as that yes. Don't add the erase command to a script or to our docs.
+- Go through [docs/flashing.md](docs/flashing.md) one step at a time. Stop if anything differs from what it says.
+- J4 wiring is Pico 2 GP2 to hole 3 (SWCLK), GP3 to hole 2 (SWDIO) and GND to hole 5. Hole 1 is 5 V, leave it empty. Never connect the Pico's 3V3, VBUS or VSYS, the display has its own Mini-USB power.
+- With stock firmware the display shows up as a USB drive. Don't write to it.
+
+## How the app fits together
+
+- Providers (`src/pcstats/providers`) each run in their own thread and write to the store. Old readings go blank, the graph history stays. A provider must never block the drawing.
+- A skin (`ui/skins.py`) owns the colours, fonts, navigation and rectangles. Pages (`ui/pages.py`) only fill those in, so a page change affects all 5 looks. The one in use is `handheld-dark`.
+- `transport.py` sends only the areas that changed. It also has the simulator, which works on 173 KB/s and 0.2 ms per round trip.
+- Images are sent as runs of colour along each row. Flat areas and horizontal lines are cheap. Gradients, dithering and vertical detail are slow.
+
+## Things to watch out for
+
+- Don't use psutil's disk counters. They open every physical drive, including the display. `providers/pdh.py` reads only the drives listed in `config.toml`.
+- `src/pcstats/mel007` is copied from upstream and a test compares it with the original. Don't edit it.
+- `vendor/` and `resources/downloads/` aren't in git. Upstream is pinned to a commit in `flash/common.ps1`.
+- The Claude and next meeting pages show made-up numbers and have to keep their SAMPLE tag until they're connected to something real.
+- Speeds in the docs are simulator estimates until someone measures the real display.
+
+## Working here
+
+- `cad/` and the mount are often being worked on in another session. Leave those files alone unless the task is about them, and stage files by name instead of `git add -A`.
+- The project is GPL-3.0 because of the upstream code, so new dependencies have to be compatible.
