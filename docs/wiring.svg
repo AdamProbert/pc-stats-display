@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 1130" width="1040" height="1130" font-family="Segoe UI, Arial, sans-serif">
+<title>Soldering diagram: 3 buttons on J1 and the USB lead</title><rect width="1040" height="1130" fill="#fff"/>
+<text x="40" y="48" font-size="26" font-weight="600" fill="#1d2329" text-anchor="start">1. The buttons</text>
+<text x="40" y="76" font-size="17" font-weight="400" fill="#56606b" text-anchor="start">Seen from the back of the case, where you solder. Unplug the USB cable first.</text>
+<path d="M800 370 H690 V285 H248 V240" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round"/>
+<path d="M800 370 H690 V285 H248 V240" fill="none" stroke="#e0a800" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M240 235 H205 V365 H240" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round"/>
+<path d="M240 235 H205 V365 H240" fill="none" stroke="#e0a800" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M800 335 H660 V435 H400" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round"/>
+<path d="M800 335 H660 V435 H400" fill="none" stroke="#8a9099" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M400 442 H420 V565 H400" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round"/>
+<path d="M400 442 H420 V565 H400" fill="none" stroke="#8a9099" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M800 300 H725 V161 H400" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round"/>
+<path d="M800 300 H725 V161 H400" fill="none" stroke="#1f5fd0" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M400 171 H445 V690 H205 V635 H240" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round"/>
+<path d="M400 171 H445 V690 H205 V635 H240" fill="none" stroke="#1f5fd0" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M800 230 H752" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round"/>
+<path d="M800 230 H752" fill="none" stroke="#128c8c" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M800 265 H764" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round"/>
+<path d="M800 265 H764" fill="none" stroke="#d23b3b" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="742" y="221" width="20" height="18" rx="4" fill="#1d2329"/>
+<rect x="754" y="256" width="20" height="18" rx="4" fill="#1d2329"/>
+<rect x="260" y="145" width="120" height="110" rx="8" fill="#eef1f4" stroke="#333a42" stroke-width="2"/>
+<text x="320" y="196" font-size="17" font-weight="400" fill="#1d2329" text-anchor="middle">Button</text>
+<text x="320" y="228" font-size="30" font-weight="600" fill="#1d2329" text-anchor="middle">1</text>
+<rect x="240" y="159" width="20" height="12" fill="#c3c9d0" stroke="#333a42" stroke-width="1.5"/>
+<rect x="240" y="229" width="20" height="12" fill="#c3c9d0" stroke="#333a42" stroke-width="1.5"/>
+<rect x="380" y="159" width="20" height="12" fill="#c3c9d0" stroke="#333a42" stroke-width="1.5"/>
+<rect x="380" y="229" width="20" height="12" fill="#c3c9d0" stroke="#333a42" stroke-width="1.5"/>
+<rect x="260" y="345" width="120" height="110" rx="8" fill="#eef1f4" stroke="#333a42" stroke-width="2"/>
+<text x="320" y="396" font-size="17" font-weight="400" fill="#1d2329" text-anchor="middle">Button</text>
+<text x="320" y="428" font-size="30" font-weight="600" fill="#1d2329" text-anchor="middle">2</text>
+<rect x="240" y="359" width="20" height="12" fill="#c3c9d0" stroke="#333a42" stroke-width="1.5"/>
+<rect x="240" y="429" width="20" height="12" fill="#c3c9d0" stroke="#333a42" stroke-width="1.5"/>
+<rect x="380" y="359" width="20" height="12" fill="#c3c9d0" stroke="#333a42" stroke-width="1.5"/>
+<rect x="380" y="429" width="20" height="12" fill="#c3c9d0" stroke="#333a42" stroke-width="1.5"/>
+<rect x="260" y="545" width="120" height="110" rx="8" fill="#eef1f4" stroke="#333a42" stroke-width="2"/>
+<text x="320" y="596" font-size="17" font-weight="400" fill="#1d2329" text-anchor="middle">Button</text>
+<text x="320" y="628" font-size="30" font-weight="600" fill="#1d2329" text-anchor="middle">3</text>
+<rect x="240" y="559" width="20" height="12" fill="#c3c9d0" stroke="#333a42" stroke-width="1.5"/>
+<rect x="240" y="629" width="20" height="12" fill="#c3c9d0" stroke="#333a42" stroke-width="1.5"/>
+<rect x="380" y="559" width="20" height="12" fill="#c3c9d0" stroke="#333a42" stroke-width="1.5"/>
+<rect x="380" y="629" width="20" height="12" fill="#c3c9d0" stroke="#333a42" stroke-width="1.5"/>
+<circle cx="244" cy="235" r="9" fill="#1d2329" stroke="#fff" stroke-width="2"/>
+<circle cx="396" cy="165" r="9" fill="#1d2329" stroke="#fff" stroke-width="2"/>
+<circle cx="244" cy="365" r="9" fill="#1d2329" stroke="#fff" stroke-width="2"/>
+<circle cx="396" cy="435" r="9" fill="#1d2329" stroke="#fff" stroke-width="2"/>
+<circle cx="396" cy="565" r="9" fill="#1d2329" stroke="#fff" stroke-width="2"/>
+<circle cx="244" cy="635" r="9" fill="#1d2329" stroke="#fff" stroke-width="2"/>
+<rect x="520" y="147" width="90" height="28" rx="8" fill="#f3dfb8" stroke="#333a42" stroke-width="2"/>
+<text x="565" y="137" font-size="16" font-weight="400" fill="#1d2329" text-anchor="middle">Resistor, 330 Ω to 1 kΩ</text>
+<rect x="520" y="421" width="90" height="28" rx="8" fill="#f3dfb8" stroke="#333a42" stroke-width="2"/>
+<text x="565" y="471" font-size="16" font-weight="400" fill="#1d2329" text-anchor="middle">Resistor, 330 Ω to 1 kΩ</text>
+<rect x="800" y="208" width="200" height="184" rx="8" fill="#faf7ee" stroke="#333a42" stroke-width="2"/>
+<text x="800" y="195" font-size="17" font-weight="600" fill="#1d2329" text-anchor="start">J1 cable from the display</text>
+<text x="816" y="236" font-size="17" font-weight="400" fill="#1d2329" text-anchor="start">Teal: 5 V, not used</text>
+<text x="816" y="271" font-size="17" font-weight="400" fill="#1d2329" text-anchor="start">Red: not used</text>
+<text x="816" y="306" font-size="17" font-weight="400" fill="#1d2329" text-anchor="start">Blue</text>
+<text x="816" y="341" font-size="17" font-weight="400" fill="#1d2329" text-anchor="start">Grey</text>
+<text x="816" y="376" font-size="17" font-weight="400" fill="#1d2329" text-anchor="start">Yellow: ground</text>
+<circle cx="500" cy="522" r="9" fill="#1d2329" stroke="#fff" stroke-width="2"/>
+<text x="520" y="528" font-size="17" font-weight="400" fill="#1d2329" text-anchor="start">Solder here. The other 2 legs stay empty.</text>
+<rect x="490" y="552" width="20" height="18" rx="4" fill="#1d2329"/>
+<text x="520" y="567" font-size="17" font-weight="400" fill="#1d2329" text-anchor="start">Insulated end. Do red and teal separately.</text>
+<text x="490" y="604" font-size="17" font-weight="400" fill="#1d2329" text-anchor="start">Wires that cross in the drawing don't connect.</text>
+<text x="490" y="644" font-size="17" font-weight="600" fill="#1d2329" text-anchor="start">Meter test, J1 unplugged from the display</text>
+<text x="490" y="672" font-size="17" font-weight="400" fill="#1d2329" text-anchor="start">Nothing pressed: blue, grey and yellow all separate</text>
+<text x="490" y="698" font-size="17" font-weight="400" fill="#1d2329" text-anchor="start">Button 1: blue to yellow reads 1 resistor</text>
+<text x="490" y="724" font-size="17" font-weight="400" fill="#1d2329" text-anchor="start">Button 2: grey to yellow reads 1 resistor</text>
+<text x="490" y="750" font-size="17" font-weight="400" fill="#1d2329" text-anchor="start">Button 3: blue to grey reads 2 resistors</text>
+<line x1="40" x2="1000" y1="790" y2="790" stroke="#c3c9d0" stroke-width="2"/>
+<text x="40" y="834" font-size="26" font-weight="600" fill="#1d2329" text-anchor="start">2. The USB lead</text>
+<text x="40" y="862" font-size="17" font-weight="400" fill="#56606b" text-anchor="start">4 thin wires, about 6 cm. Match the names on your parts, the pads may be in another order.</text>
+<rect x="60" y="890" width="250" height="200" rx="8" fill="#ece6f7" stroke="#333a42" stroke-width="2"/>
+<text x="80" y="922" font-size="17" font-weight="600" fill="#1d2329" text-anchor="start">USB-C board</text>
+<rect x="690" y="890" width="310" height="200" rx="8" fill="#eef1f4" stroke="#333a42" stroke-width="2"/>
+<text x="710" y="922" font-size="17" font-weight="600" fill="#1d2329" text-anchor="start">Mini-USB plug</text>
+<path d="M310 950 H690" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round"/>
+<path d="M310 950 H690" fill="none" stroke="#333a42" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="310" cy="950" r="9" fill="#1d2329" stroke="#fff" stroke-width="2"/>
+<circle cx="690" cy="950" r="9" fill="#1d2329" stroke="#fff" stroke-width="2"/>
+<text x="80" y="956" font-size="17" font-weight="400" fill="#1d2329" text-anchor="start">5 V (VBUS or VCC)</text>
+<text x="712" y="956" font-size="17" font-weight="400" fill="#1d2329" text-anchor="start">Pin 1: 5 V</text>
+<path d="M310 980 H690" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round"/>
+<path d="M310 980 H690" fill="none" stroke="#333a42" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="310" cy="980" r="9" fill="#1d2329" stroke="#fff" stroke-width="2"/>
+<circle cx="690" cy="980" r="9" fill="#1d2329" stroke="#fff" stroke-width="2"/>
+<text x="80" y="986" font-size="17" font-weight="400" fill="#1d2329" text-anchor="start">D−</text>
+<text x="712" y="986" font-size="17" font-weight="400" fill="#1d2329" text-anchor="start">Pin 2: D−</text>
+<path d="M310 1010 H690" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round"/>
+<path d="M310 1010 H690" fill="none" stroke="#333a42" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="310" cy="1010" r="9" fill="#1d2329" stroke="#fff" stroke-width="2"/>
+<circle cx="690" cy="1010" r="9" fill="#1d2329" stroke="#fff" stroke-width="2"/>
+<text x="80" y="1016" font-size="17" font-weight="400" fill="#1d2329" text-anchor="start">D+</text>
+<text x="712" y="1016" font-size="17" font-weight="400" fill="#1d2329" text-anchor="start">Pin 3: D+</text>
+<text x="712" y="1046" font-size="17" font-weight="400" fill="#56606b" text-anchor="start">Pin 4: leave empty</text>
+<path d="M310 1070 H690" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round"/>
+<path d="M310 1070 H690" fill="none" stroke="#333a42" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="310" cy="1070" r="9" fill="#1d2329" stroke="#fff" stroke-width="2"/>
+<circle cx="690" cy="1070" r="9" fill="#1d2329" stroke="#fff" stroke-width="2"/>
+<text x="80" y="1076" font-size="17" font-weight="400" fill="#1d2329" text-anchor="start">Ground (GND)</text>
+<text x="712" y="1076" font-size="17" font-weight="400" fill="#1d2329" text-anchor="start">Pin 5: ground</text>
+</svg>

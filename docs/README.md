@@ -6,6 +6,7 @@ This folder holds what we need to know before building the under-monitor stats d
 |---|---|
 | [parts-and-dimensions.md](parts-and-dimensions.md) | Parts, wiring, dimensions and the list of things to measure |
 | [software.md](software.md) | Pinned versions, downloads, firmware facts and what was tested on this PC |
+| [wiring.png](wiring.png) | Soldering diagram for the 3 buttons and the USB lead ([SVG](wiring.svg)) |
 
 ## Where things stand
 
