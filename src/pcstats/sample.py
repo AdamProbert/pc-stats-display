@@ -22,6 +22,7 @@ def sample(kind="normal"):
 
     data = {
         "cpu": {"total": total, "cores": cores},
+        "cpu_temp": {"temp": 88.0 if hot else 58.0},
         "ram": {"percent": 41.0, "used": 26.3 * GB, "total": 63.8 * GB,
                 "swap_used": 1.2 * GB, "swap_total": 4 * GB},
         "net": {"down": 12.4e6, "up": 0.84e6},

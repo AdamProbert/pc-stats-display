@@ -5,7 +5,7 @@
 skin = "blueprint-green"
 
 # Pages in swipe order, from home, gpu, claude and clock
-pages = ["home", "gpu", "claude", "clock"]
+pages = ["home", "gpu", "claude"]
 
 # Seconds between updates of the numbers on screen
 refresh_s = 1.0
@@ -35,3 +35,4 @@ ram = 2.0
 net = 1.0
 disk = 2.0
 gpu = 1.0
+cpu_temp = 2.0

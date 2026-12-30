@@ -10,7 +10,8 @@ A small touchscreen that hangs under my monitor and shows what the PC is doing. 
 |---|---|
 | App, in a preview window | Works with real numbers from this PC |
 | Look | Blueprint green, the [other 5](docs/ui/options-1x.png) are still there to switch to |
-| Claude and next meeting | Mock-ups, the numbers are made up and tagged SAMPLE |
+| Claude | A mock-up, the numbers are made up and tagged SAMPLE |
+| CPU temperature | Shows `--` until HWiNFO is set up, see below |
 | Display firmware | Flashed, version 0.4.0 |
 | Running on the real display | Works, including touch. You have to start the app yourself for now |
 | Mount | Being designed |
@@ -45,13 +46,23 @@ On the real display, run it without `--preview`. The first time, add `--calibrat
 
 Add `--sample` for made-up numbers or `--skin comic-ink` to start with a certain look. The rest of the settings are in [config.toml](config.toml).
 
+## CPU temperature
+
+Windows doesn't give normal programs the real CPU temperature, so the app gets it from [HWiNFO](https://www.hwinfo.com/), which has to be running.
+
+1. Open HWiNFO and go to Sensors, then Configure Sensors at the bottom.
+2. Open the HWiNFO Gadget tab and tick "Enable reporting to Gadget".
+3. Pick the "CPU Package" temperature (the one in °C), tick "Report value in Gadget" and click OK.
+
+The display picks it up within about a minute. Set HWiNFO to start with Windows to keep it working after a restart.
+
 ## How it works
 
 Each source of numbers (a provider) runs in its own thread and puts its latest reading in a store. Once a second the app draws a page from the store, works out which areas changed and sends only those. If a provider hangs or fails its numbers go blank after a few seconds, the rest carries on.
 
 | Folder | What's in it |
 |---|---|
-| `src/pcstats/providers` | CPU, RAM, network, disk and GPU |
+| `src/pcstats/providers` | CPU, RAM, network, disk, GPU and CPU temperature |
 | `src/pcstats/ui` | Pages, looks and drawing |
 | `src/pcstats/transport.py` | Sends changes, and a simulator about as slow as the real link |
 | `src/pcstats/mel007` | 3 files copied from upstream |

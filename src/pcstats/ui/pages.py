@@ -2,19 +2,18 @@
 
 Add a metric: write a provider, then a function here that draws it in a tile.
 """
-from datetime import timedelta
-
-from .canvas import HEIGHT, WIDTH, Canvas, Rect, mix
+from .canvas import HEIGHT, WIDTH, Canvas, Rect
 
 ORDER = ("home", "gpu", "claude", "clock")
 DETAILS = {"cpu": "home", "ram": "home", "net": "home", "disk": "home"}
 TITLES = {"cpu": "CPU", "ram": "RAM", "net": "NETWORK", "disk": "DISK", "gpu": "GPU",
-          "claude": "CLAUDE", "clock": None}
+          "claude": "CLAUDE"}
 SHORT = {**TITLES, "net": "NET"}
 GB = 1024 ** 3
 
 # Made up until there's a provider for them. Always drawn with a SAMPLE tag.
-CLAUDE_USED = 62
+# (limit, percent used, when it resets)
+CLAUDE = (("SESSION", 62, "resets 16:00"), ("WEEK", 31, "resets Mon 12:00"))
 MEETING_AT, MEETING = "14:30", "Design review"
 
 
@@ -54,6 +53,12 @@ def level(skin, v, colour, warm=80, hot=92):
     return skin.warn if v < hot else "#F2552C"
 
 
+def cpu_temp(c, skin, x, y, s, size, anchor="l"):
+    d = s.get("cpu_temp")
+    t = d and d["temp"]
+    number(c, skin, x, y, pct(t), "°C", size, level(skin, t, skin.fg, 85, 95), anchor)
+
+
 def core_colours(skin, cores, p_threads):
     return [level(skin, v, skin.s["cpu"] if i < p_threads else skin.s["cpu_e"], 101, 101)
             for i, v in enumerate(cores)]
@@ -71,15 +76,18 @@ def cpu_tile(c, skin, r, s):
     total, cores = (d["total"], d["cores"]) if d else (None, [])
     colours = core_colours(skin, cores, s.p_threads)
     if r.w / r.h > 2.4:             # wide: number left, threads right
-        size = min(76, int(r.h * 0.8))
         bw = 28 * (3 if r.w < 300 else 5 if r.w < 400 else 8) + 60
-        number(c, skin, r.x, r.cy + int(size * 0.36), pct(total), "%", size, fit=r.w - bw - 8)
+        big = min(52, int(r.h * 0.64))
+        number(c, skin, r.x, r.y + int(big * 0.78), pct(total), "%", big, fit=r.w - bw - 8)
+        cpu_temp(c, skin, r.x, r.b - 1, s, int(r.h * 0.42))
         bars = Rect(r.r - bw, r.y, bw, r.h)
     else:                           # tall: number above, threads below
         number(c, skin, r.x, r.y + 56, pct(total), "%", 66)
         bars = Rect(r.x, r.y + 68, r.w, r.h - 68)
         if total is not None and total >= 85:
             shout(c, skin, r.r - 48, r.y + 28, "WHIRR!", 38)
+        if total is None or total < 85 or not skin.shouts:
+            cpu_temp(c, skin, r.r, r.y + 56, s, 28, "r")
     if cores:
         # P-cores from the left, E-cores to the right, spare pixels between
         w = max(1, (bars.w - 8 - 2 * (len(cores) - 2)) // len(cores))
@@ -150,24 +158,19 @@ def gpu_tile(c, skin, r, s):
 
 
 def claude_tile(c, skin, r, s):
-    """Mock-up, see claude()."""
-    x = number(c, skin, r.x, r.b - 3, str(CLAUDE_USED), "%", 40)
-    c.text(r.r, r.b - 20, "till 16:00", skin.words, 16, skin.dim, "rs")
-    x += 32
-    skin.bar(c, Rect(x, r.b - 13, r.r - x, 13), CLAUDE_USED / 100, skin.s["claude"])
-
-
-def clock_tile(c, skin, r, s):
-    """The time, with the next meeting under it (a mock-up, see clock())."""
-    c.digits(r.x, r.y + 33, s.now.strftime("%H:%M"), skin.numbers, 46, skin.fg)
-    c.text(r.r, r.y + 14, s.now.strftime("%a").upper() + " %d" % s.now.day, skin.words, 18,
-           skin.dim, "rs")
-    skin.sample_tag(c, r.r, r.y + 24)
-    c.text(r.x, r.b, MEETING_AT + " " + MEETING, skin.words, 18, skin.fg)
+    """Mock-up, see claude(). Session and week side by side."""
+    w = (r.w - 24) // 2
+    for i, (label, used, _) in enumerate(CLAUDE):
+        x = r.x + i * (w + 24)
+        number(c, skin, x, r.b - 2, str(used), "%", 42)
+        bx = x + 92
+        c.text(bx, r.b - 20, label, skin.words, 18, skin.fg)
+        skin.bar(c, Rect(bx, r.b - 13, x + w - bx, 13), used / 100,
+                 level(skin, used, skin.s["claude"]))
 
 
 TILES = {"cpu": cpu_tile, "ram": ram_tile, "net": net_tile, "disk": disk_tile, "gpu": gpu_tile,
-         "claude": claude_tile, "clock": clock_tile}
+         "claude": claude_tile}
 
 
 # ---- full pages ----
@@ -210,9 +213,10 @@ def cpu(c, skin, s, ui):
     r = skin.tile(c, skin.page_rect(), "CPU, %d THREADS" % len(cores) if cores else "CPU",
                   "cpu" if skin.nav else None)
     number(c, skin, r.x, r.y + 58, pct(d and d["total"]), "%", 72)
-    hx = r.x + 160
+    cpu_temp(c, skin, r.x + 162, r.y + 58, s, 40)
+    hx = r.x + 262
     skin.history(c, Rect(hx, r.y + 4, r.r - hx - (62 if skin.shouts else 0), 56),
-                 s.history("cpu.total"), skin.s["cpu"], n=40, guides=True)
+                 s.history("cpu.total"), skin.s["cpu"], n=30, guides=True)
     p = min(s.p_threads, len(cores))
     bars = Rect(r.x, r.y + 72, r.w, r.h - 98)
     w = max(1, (bars.w - 14 - 3 * (len(cores) - 2)) // max(1, len(cores)))
@@ -297,24 +301,15 @@ def disk(c, skin, s, ui):
 def claude(c, skin, s, ui):
     """Mock-up. No provider yet, so the numbers are fixed and tagged."""
     r = skin.tile(c, skin.page_rect(), "CLAUDE CODE", "claude", sample=True)
-    number(c, skin, r.x, r.y + 64, str(CLAUDE_USED), "%", 80)
-    c.text(r.r, r.y + 34, "of this window", skin.words, 20, skin.fg, "rs")
-    c.text(r.r, r.y + 62, "resets 16:00", skin.words, 20, skin.dim, "rs")
-    skin.bar(c, Rect(r.x, r.y + 80, r.w, 26), CLAUDE_USED / 100, skin.s["claude"])
-    for i, (label, value) in enumerate((("Today", "4.2M tokens"), ("This week", "31M tokens"))):
-        y = r.y + 142 + i * 30
-        c.text(r.x, y, label, skin.words, 22, skin.dim)
-        c.text(r.r, y, value, skin.words, 22, skin.fg, "rs")
-    top = r.y + 188
-    if r.b - top > 34:
-        past = mix(skin.s["claude"], skin.track, 0.5)
-        w = (r.w - 6 * 6) // 7
-        skin.columns(c, Rect(r.x, top, r.w, r.b - top - 16), (35, 60, 82, 20, 12, 74, 52),
-                     [past] * 6 + [skin.s["claude"]], gap=6, w=w, align="l")
-        for i in range(7):
-            day = s.now - timedelta(days=6 - i)
-            c.text(r.x + i * (w + 6) + w // 2, r.b + 3, day.strftime("%a").upper(), skin.words, 15,
-                   skin.dim if i < 6 else skin.fg, "ms")
+    h = r.h // 2
+    for i, (label, used, resets) in enumerate(CLAUDE):
+        y = r.y + i * h
+        right = r.r - (62 if skin.shouts and i == 0 else 0)
+        number(c, skin, r.x, y + 54, str(used), "%", 68)
+        c.text(right, y + 28, label, skin.words, 22, skin.fg, "rs")
+        c.text(right, y + 54, resets, skin.words, 18, skin.dim, "rs")
+        skin.bar(c, Rect(r.x, y + 66, r.w, min(28, h - 76)), used / 100,
+                 level(skin, used, skin.s["claude"]))
 
 
 def clock(c, skin, s, ui):

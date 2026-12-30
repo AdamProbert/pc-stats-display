@@ -329,7 +329,7 @@ class Blueprint(Skin):
 
 class GreenBlueprint(Blueprint):
     """Blueprint in green with no nav bar. The main page has a tile for
-    everything, and a tap anywhere on a page goes back to it."""
+    every metric, and a tap anywhere on a page goes back to it."""
     name, label = "blueprint-green", "Blueprint green"
     nav = ()
     bg, dim, track = "#14452F", "#A9D6BD", "#25583F"
@@ -341,10 +341,9 @@ class GreenBlueprint(Blueprint):
          "temp": "#FFB05C", "claude": "#FFB05C", "clock": "#FFFFFF"}
 
     def home_tiles(self):
-        return {"cpu": Rect(8, 8, 264, 104), "gpu": Rect(280, 8, 192, 104),
-                "ram": Rect(8, 120, 149, 104), "net": Rect(165, 120, 150, 104),
-                "disk": Rect(323, 120, 149, 104),
-                "claude": Rect(8, 232, 200, 80), "clock": Rect(216, 232, 256, 80)}
+        return {"cpu": Rect(8, 8, 264, 106), "gpu": Rect(280, 8, 192, 106),
+                "ram": Rect(8, 122, 149, 104), "net": Rect(165, 122, 150, 104),
+                "disk": Rect(323, 122, 149, 104), "claude": Rect(8, 234, 464, 78)}
 
     def page_rect(self):
         return Rect(8, 8, WIDTH - 16, HEIGHT - 16)

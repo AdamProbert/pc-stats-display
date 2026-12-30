@@ -92,6 +92,7 @@ def test_every_page_draws_with_no_data_at_all(skin, page):
 def test_pages_draw_extreme_values(skin):
     s = sample()
     s._data["cpu"] = {"total": 100.0, "cores": [100.0] * 28}
+    s._data["cpu_temp"] = {"temp": 100.0}
     s._data["net"] = {"down": 0.0, "up": 2.5e12}
     s._data["disk"]["drives"] = []
     s._data["ram"]["percent"] = 100.0
@@ -120,6 +121,46 @@ def test_real_system_providers():
             assert all(0 <= v <= 100 for v in data["cores"])
         if p.name == "disk":
             assert [d["name"] for d in data["drives"]] == ["C:"]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows registry")
+def test_cpu_temperature_from_hwinfo(monkeypatch):
+    from pcstats.providers import hwinfo
+    power, temp = ("61.2 W", "61.2"), ("58 °C", "58,0")     # raw may use a comma
+    assert hwinfo.cpu_temp({"Core Max": ("70 °C", "70"), "CPU Package": temp}) == 58.0
+    for wrong in ({}, {"CPU Package": power}):
+        with pytest.raises(LookupError):
+            hwinfo.cpu_temp(wrong)
+    # values left in the registry by a closed HWiNFO don't count
+    monkeypatch.setattr(hwinfo, "reported", lambda: {"CPU Package": temp})
+    monkeypatch.setattr(hwinfo, "hwinfo_pid", lambda: 4242)
+    alive = [True]
+    monkeypatch.setattr(hwinfo.psutil, "pid_exists", lambda pid: alive[0])
+    p = hwinfo.CpuTemp()
+    p.open()
+    assert p.read() == {"temp": 58.0}
+    alive[0] = False
+    with pytest.raises(LookupError):
+        p.read()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows registry")
+def test_hwinfo_registry_layout(monkeypatch):
+    import uuid
+    import winreg
+
+    from pcstats.providers import hwinfo
+    path = r"SOFTWARE\pcstats-test-" + uuid.uuid4().hex
+    monkeypatch.setattr(hwinfo, "KEY", path)
+    assert hwinfo.reported() == {}
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, path) as key:
+        try:
+            for name, value in (("Sensor0", "CPU [#0]: Intel Core i7-14700KF"), ("Label0", "CPU Package"),
+                                ("Value0", "58 °C"), ("ValueRaw0", "58")):
+                winreg.SetValueEx(key, name, 0, winreg.REG_SZ, value)
+            assert hwinfo.reported() == {"CPU Package": ("58 °C", "58")}
+        finally:
+            winreg.DeleteKey(winreg.HKEY_CURRENT_USER, path)
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows counters")
