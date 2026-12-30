@@ -19,16 +19,14 @@ A small touchscreen that hangs under my monitor and shows what the PC is doing. 
 
 ## Try it
 
+The commands here use [just](https://just.systems). Run `just` to see them all, the [justfile](justfile) has what's behind each one.
+
 ```powershell
-python -m venv .venv
+just setup
 ```
 
 ```powershell
-.venv\Scripts\python -m pip install -r requirements.txt
-```
-
-```powershell
-.venv\Scripts\python src --preview
+just preview
 ```
 
 Mouse clicks are touches.
@@ -43,9 +41,9 @@ Mouse clicks are touches.
 | H | Pretends the PC is running hot, with sample numbers |
 | Z | Changes the window size |
 
-On the real display, run it without `--preview`. The first time, add `--calibrate` and press and hold each of the 5 crosses until it beeps, so touches land in the right place.
+On the real display, use `just start`. The first time, run `just calibrate` instead and press and hold each of the 5 crosses until it beeps, so touches land in the right place.
 
-Add `--sample` for made-up numbers or `--skin comic-ink` to start with a certain look. The rest of the settings are in [config.toml](config.toml).
+Add `--sample` to `just preview` for made-up numbers or `--skin comic-ink` to start with a certain look. The rest of the settings are in [config.toml](config.toml).
 
 ## When something's wrong
 
@@ -68,20 +66,20 @@ A tile gets a yellow border, or a red one if it's worse, with a few words about 
 This starts the app when you sign in to Windows, without a window:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File src\startup.ps1
+just startup-on
 ```
 
-Add `-Remove` to turn that off again. To start it in the background right now:
+`just startup-off` turns that off again. To start or stop it in the background right now:
 
 ```powershell
-.venv\Scripts\pythonw src --background
+just start
 ```
 
 ```powershell
-.venv\Scripts\python src --stop
+just stop
 ```
 
-In the background it starts again by itself after a crash, or when it hangs for a minute. What happened is in `logs/pcstats.log`, which keeps the last 4 MB or so.
+In the background it starts again by itself after a crash, or when it hangs for a minute. What happened is in `logs/pcstats.log`, which keeps the last 4 MB or so. `just log` shows the end of it. After changing `config.toml`, run `just restart`.
 
 If a reading stops coming in, its tile says how old the last one is. Tap the tile to see why. If the whole app closes or crashes, the display says so too, but it can't when the app gets killed from outside. Then the old numbers stay up until it's back.
 
@@ -127,7 +125,7 @@ To add a number, write a provider, add it to `from_config` in `providers/__init_
 On the real display a full page takes 200 to 320 ms to appear in Handheld dark (90 ms for the idle screen). I haven't measured Blueprint green yet, the simulator says 250 ms for the main page. With every tile of Blueprint green changing at once, the glide ran at about 15 frames a second. The simulator uses the upstream author's 173 KB/s and comes out about a quarter too fast for full pages.
 
 ```powershell
-$env:PYTHONPATH = 'src'; .venv\Scripts\python -m pcstats.shots docs/ui
+just shots
 ```
 
 This draws every page again and prints its size and time.
@@ -135,7 +133,7 @@ This draws every page again and prints its size and time.
 ## Tests
 
 ```powershell
-.venv\Scripts\python -m pytest
+just test
 ```
 
 ## Licence
