@@ -64,7 +64,7 @@ def test_green_dashboard_opens_everything_and_a_tap_anywhere_goes_back():
     skin = "blueprint-green"
     ui = ui_for(skin)
     names = [t[0] for t in ui.targets]
-    assert sorted(names) == sorted(["cpu", "gpu", "ram", "net", "disk", "claude"])
+    assert sorted(names) == sorted(["cpu", "gpu", "ram", "net", "disk", "claude", "top"])
     for name in names:
         for x, y in ((3, 3), (240, 160), (476, 316)):
             ui = ui_for(skin)

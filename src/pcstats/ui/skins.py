@@ -84,7 +84,7 @@ class Skin:
         """Newest on the right, drawn as solid steps. The oldest is cut off at
         the left edge. Guides are lines at half and full scale."""
         w = max(1, r.w // n)
-        values = list(values)[-(-(-r.w // w)):]
+        values = [v or 0 for v in values][-(-(-r.w // w)):]
         if guides:
             for y in (r.y, r.y + r.h // 2):
                 c.rect((r.x, y, r.w, 1), self.track)
@@ -94,6 +94,24 @@ class Skin:
             h = max(2, round(min(max(v, 0) / top, 1.0) * r.h))
             x0 = max(x, r.x)
             c.rect((x0, r.b - h, x + (w - 1 if w > 2 else w) - x0, h), colour)
+            x += w
+
+    def trace(self, c, r, values, colour, top=100.0, n=40):
+        """A line over a history() with the same n. None leaves a gap."""
+        w = max(1, r.w // n)
+        values = list(values)[-(-(-r.w // w)):]
+        x, last = r.r - len(values) * w, None
+        for v in values:
+            if v is not None:
+                y = r.b - 2 - round(min(max(v, 0) / top, 1.0) * (r.h - 3))
+                a, b = (y, y) if last is None else (min(y, last), max(y, last))
+                x0 = max(x, r.x)
+                c.rect((x0, y + 2, x + w - x0, 1), "#101010")   # stands out over the bars
+                c.rect((x0, a, 2, b - a + 2), colour)
+                c.rect((x0, y, x + w - x0, 2), colour)
+                last = y
+            else:
+                last = None
             x += w
 
     def held_at(self, page):
@@ -355,13 +373,14 @@ class GreenBlueprint(Blueprint):
     NOTE_PAGE_X = 44        # left of the close mark
     title_y = NOTE_Y = 14   # shorter tiles, so keep clear of the numbers
     s = {"cpu": "#8FF0B8", "cpu_e": "#FFD23F", "ram": "#8FF0B8", "down": "#8FF0B8",
-         "up": "#FFB05C", "disk": "#FFD23F", "gpu": "#8FF0B8", "vram": "#FFD23F",
+         "up": "#FFB05C", "disk": "#8FF0B8", "gpu": "#8FF0B8", "vram": "#FFD23F",
          "temp": "#FFB05C", "claude": "#FFB05C", "clock": "#FFFFFF"}
 
     def home_tiles(self):
-        return {"cpu": Rect(8, 8, 264, 106), "gpu": Rect(280, 8, 192, 106),
-                "ram": Rect(8, 122, 149, 104), "net": Rect(165, 122, 150, 104),
-                "disk": Rect(323, 122, 149, 104), "claude": Rect(8, 234, 464, 78)}
+        return {"cpu": Rect(8, 8, 264, 102), "gpu": Rect(280, 8, 192, 102),
+                "ram": Rect(8, 118, 149, 102), "top": Rect(165, 118, 150, 102),
+                "disk": Rect(323, 118, 149, 102),
+                "claude": Rect(8, 228, 190, 84), "net": Rect(206, 228, 266, 84)}
 
     def page_rect(self):
         return Rect(8, 8, WIDTH - 16, HEIGHT - 16)

@@ -5,11 +5,12 @@ Add a metric: write a provider, then a function here that draws it in a tile.
 from .canvas import HEIGHT, WIDTH, Canvas, Rect
 
 ORDER = ("home", "gpu", "claude", "clock")
-DETAILS = {"cpu": "home", "ram": "home", "net": "home", "disk": "home"}
+DETAILS = {"cpu": "home", "ram": "home", "net": "home", "disk": "home", "top": "home"}
 TITLES = {"cpu": "CPU", "ram": "RAM", "net": "NETWORK", "disk": "DISK", "gpu": "GPU",
-          "claude": "CLAUDE"}
+          "claude": "CLAUDE", "top": "BUSIEST"}
 SHORT = {**TITLES, "net": "NET"}
 GB = 1024 ** 3
+DISK_FULL = 95, 98      # %, warning and alarm
 
 # Made up until there's a provider for it. Always drawn with a SAMPLE tag.
 MEETING_AT, MEETING = "14:30", "Design review"
@@ -30,7 +31,7 @@ def pct(v):
     return "--" if v is None else "%.0f" % v
 
 
-def number(c, skin, x, y, value, unit, size, fill=None, anchor="l", fit=None):
+def number(c, skin, x, y, value, unit, size, fill=None, anchor="l", fit=None, tint=None):
     """A big number with a smaller unit after it; y is the baseline. It shrinks
     if it would be wider than fit."""
     usize = max(16, int(size * 0.5))
@@ -40,7 +41,7 @@ def number(c, skin, x, y, value, unit, size, fill=None, anchor="l", fit=None):
     if anchor == "r":
         x -= w + 3 + c.text_w(unit, skin.words, usize)
     c.digits(x, y, value, skin.numbers, size, fill or skin.fg)
-    c.text(x + w + 3, y, unit, skin.words, usize, skin.dim)
+    c.text(x + w + 3, y, unit, skin.words, usize, tint or skin.dim)
     return x + w
 
 
@@ -54,7 +55,8 @@ def level(skin, v, colour, warm=80, hot=92):
 def cpu_temp(c, skin, x, y, s, size, anchor="l"):
     d = s.get("cpu_temp")
     t = d and d["temp"]
-    number(c, skin, x, y, pct(t), "°C", size, level(skin, t, skin.fg, 85, 95), anchor)
+    number(c, skin, x, y, pct(t), "°C", size, level(skin, t, skin.fg, 85, 95), anchor,
+           tint=skin.s["temp"])
 
 
 def ago(seconds):
@@ -67,7 +69,8 @@ def ago(seconds):
 
 def stale_note(s, page):
     """What to say about old numbers on a page or tile, longest first."""
-    for name, what in ((page, ""), ("cpu_temp", "temp ")) if page == "cpu" else ((page, ""),):
+    second = {"cpu": ("cpu_temp", "temp "), "net": ("ping", "ping ")}.get(page)
+    for name, what in filter(None, ((page, ""), second)):
         old = s.stale(name)
         if old:
             age, why = what + ago(old[0]), old[1]
@@ -87,29 +90,29 @@ def shout(c, skin, x, y, word, size=40):
 
 # ---- tiles: draw one metric into r ----
 
+def cpu_graph(c, skin, r, s, n):
+    """Load as bars and temperature as a line. Both go from 0 to 100, the CPU
+    slows itself down at about 100 °C. The units have the colours."""
+    skin.history(c, r, s.history("cpu.total"), skin.s["cpu"], n=n, guides=True)
+    skin.trace(c, r, s.history("cpu_temp.temp"), skin.s["temp"], n=n)
+
+
 def cpu_tile(c, skin, r, s):
     d = s.get("cpu")
-    total, cores = (d["total"], d["cores"]) if d else (None, [])
-    colours = core_colours(skin, cores, s.p_threads)
-    if r.w / r.h > 2.4:             # wide: number left, threads right
-        bw = 28 * (3 if r.w < 300 else 5 if r.w < 400 else 8) + 60
+    total, tint = d and d["total"], skin.s["cpu"]
+    if r.w / r.h > 2.4:             # wide: numbers left, graph right
+        gw = min(280, r.w - 98)
         big = min(52, int(r.h * 0.64))
-        number(c, skin, r.x, r.y + int(big * 0.78), pct(total), "%", big, fit=r.w - bw - 8)
+        number(c, skin, r.x, r.y + int(big * 0.78), pct(total), "%", big, fit=r.w - gw - 8, tint=tint)
         cpu_temp(c, skin, r.x, r.b - 1, s, int(r.h * 0.42))
-        bars = Rect(r.r - bw, r.y, bw, r.h)
-    else:                           # tall: number above, threads below
-        number(c, skin, r.x, r.y + 56, pct(total), "%", 66)
-        bars = Rect(r.x, r.y + 68, r.w, r.h - 68)
-        if total is not None and total >= 85:
+        cpu_graph(c, skin, Rect(r.r - gw, r.y, gw, r.h), s, gw // 3)
+    else:                           # tall: numbers above, graph below
+        number(c, skin, r.x, r.y + 56, pct(total), "%", 66, tint=tint)
+        if skin.shouts and total is not None and total >= 85:
             shout(c, skin, r.r - 48, r.y + 28, "WHIRR!", 38)
-        if total is None or total < 85 or not skin.shouts:
+        else:
             cpu_temp(c, skin, r.r, r.y + 56, s, 28, "r")
-    if cores:
-        # P-cores from the left, E-cores to the right, spare pixels between
-        w = max(1, (bars.w - 8 - 2 * (len(cores) - 2)) // len(cores))
-        p = s.p_threads
-        skin.columns(c, bars, cores[:p], colours[:p], w=w, align="l")
-        skin.columns(c, bars, cores[p:], colours[p:], w=w, align="r")
+        cpu_graph(c, skin, Rect(r.x, r.y + 68, r.w, r.h - 68), s, r.w // 4)
 
 
 def ram_tile(c, skin, r, s):
@@ -122,7 +125,56 @@ def ram_tile(c, skin, r, s):
     skin.bar(c, Rect(r.x, r.b - 13, r.w, 13), (v or 0) / 100, level(skin, v, skin.s["ram"], 85, 95))
 
 
+def size_of(v):
+    """Bytes as (number, unit)."""
+    if v is None:
+        return "--", ""
+    for unit in ("MB", "GB", "TB"):
+        v /= 1000 if unit != "MB" else 1e6
+        if v < 999.5:
+            break
+    return ("%.1f" % v if v < 9.95 else "%.0f" % v), unit
+
+
+def latency(s):
+    d = s.get("ping")
+    return "" if d is None else "offline" if d["lost"] >= 3 else \
+        "-- ms" if d["ms"] is None else "%.0f ms" % d["ms"]
+
+
+def net_wide(c, skin, r, s):
+    """Speeds on the left, today's data on the right, latency in the title."""
+    d = s.get("net") or {}
+    if not (s.stale("net") or s.stale("ping") or "net" in s.alerts):
+        y = r.y - 8
+        c.text(r.x + c.text_w(TITLES["net"], skin.words, 17) + 12, y, latency(s), skin.words, 17, skin.fg)
+        c.text(r.r, y, "today", skin.words, 15, skin.dim, "rs")
+    for i, way in enumerate(("down", "up")):
+        base = r.y + 18 + i * (r.h - 19)
+        n, unit = rate(d.get(way))
+        c.arrow(r.x + 7, base - 8, 13, way, skin.s[way])
+        x = number(c, skin, r.x + 20, base, n, "", 24)
+        c.text(x + 5, base, unit, skin.words, 15, skin.dim)
+        n, unit = size_of(d.get("today_" + way))
+        c.text(r.r, base, unit, skin.words, 15, skin.dim, "rs")
+        c.text(r.r - c.text_w(unit, skin.words, 15) - 5, base, n, skin.numbers, 22, skin.fg, "rs")
+
+
+def top_tile(c, skin, r, s):
+    d = s.get("top")
+    p = d["programs"][0] if d and d["programs"] else None
+    size = 24
+    while p and size > 14 and c.text_w(p["name"], skin.numbers, size) > r.w:
+        size -= 1
+    c.text(r.x, r.y + 20, p["name"] if p else "--", skin.numbers, size, skin.fg)
+    if p:
+        c.text(r.x, r.y + 42, "%s%% CPU" % pct(p["cpu"]), skin.words, 16, skin.dim)
+        c.text(r.x, r.y + 61, "%.1f GB RAM" % (p["ram"] / GB), skin.words, 16, skin.dim)
+
+
 def net_tile(c, skin, r, s):
+    if r.w > 200:
+        return net_wide(c, skin, r, s)
     d = s.get("net") or {"down": None, "up": None}
     step = r.h // 2
     for i, (key, way) in enumerate((("down", "down"), ("up", "up"))):
@@ -143,10 +195,11 @@ def disk_tile(c, skin, r, s):
         number(c, skin, r.x, r.y + 39, "--", "%", 52, fit=r.w)
     for i, drv in enumerate(d["drives"][:2]):
         y = r.y + i * step
-        c.text(r.x, y + 20, drv["name"], skin.words, 20, skin.fg)
-        c.text(r.r, y + 20, "%.0f%%" % drv["percent"], skin.numbers, 24, skin.fg, "rs")
-        skin.bar(c, Rect(r.x, y + 26, r.w, min(12, step - 30)), drv["percent"] / 100,
-                 level(skin, drv["percent"], skin.s["disk"], 85, 95))
+        tight = step < 36
+        c.text(r.x, y + 20 - tight, drv["name"], skin.words, 20, skin.fg)
+        c.text(r.r, y + 20 - tight, "%.0f%%" % drv["percent"], skin.numbers, 24, skin.fg, "rs")
+        skin.bar(c, Rect(r.x, y + 26 - 2 * tight, r.w, max(5, min(12, step - 30))), drv["percent"] / 100,
+                 level(skin, drv["percent"], skin.s["disk"], *DISK_FULL))
 
 
 def gpu_tile(c, skin, r, s):
@@ -185,19 +238,19 @@ def claude_limits(s):
 
 
 def claude_tile(c, skin, r, s):
-    """Session and week side by side."""
-    w = (r.w - 24) // 2
+    """Session and week, one above the other."""
+    size, wide = 24, c.text_w("SESSION", skin.words, 16) + 8
     for i, (label, used, _) in enumerate(claude_limits(s)):
-        x = r.x + i * (w + 24)
-        number(c, skin, x, r.b - 2, pct(used), "%", 42, fit=88)
-        bx = x + 92
-        c.text(bx, r.b - 20, label, skin.words, 18, skin.fg)
-        skin.bar(c, Rect(bx, r.b - 13, x + w - bx, 13), (used or 0) / 100,
-                 level(skin, used, skin.s["claude"]))
+        base = r.y + 18 + i * (r.h - 19)
+        c.text(r.x, base - 1, label, skin.words, 16, skin.fg)
+        number(c, skin, r.r, base, pct(used), "%", size, anchor="r")
+        x = r.x + wide
+        skin.segments(c, Rect(x, base - 12, r.r - 60 - x, 11), (used or 0) / 100,
+                      level(skin, used, skin.s["claude"]), seg=3, gap=1)
 
 
 TILES = {"cpu": cpu_tile, "ram": ram_tile, "net": net_tile, "disk": disk_tile, "gpu": gpu_tile,
-         "claude": claude_tile}
+         "claude": claude_tile, "top": top_tile}
 
 
 # ---- full pages ----
@@ -246,11 +299,10 @@ def cpu(c, skin, s, ui):
     cores = d["cores"] if d else []
     r = skin.tile(c, skin.page_rect(), "CPU, %d THREADS" % len(cores) if cores else "CPU",
                   "cpu" if skin.nav else None)
-    number(c, skin, r.x, r.y + 58, pct(d and d["total"]), "%", 72)
+    number(c, skin, r.x, r.y + 58, pct(d and d["total"]), "%", 72, tint=skin.s["cpu"])
     cpu_temp(c, skin, r.x + 162, r.y + 58, s, 40)
     hx = r.x + 262
-    skin.history(c, Rect(hx, r.y + 4, r.r - hx - (62 if skin.shouts else 0), 56),
-                 s.history("cpu.total"), skin.s["cpu"], n=30, guides=True)
+    cpu_graph(c, skin, Rect(hx, r.y + 4, r.r - hx - (62 if skin.shouts else 0), 56), s, 44)
     p = min(s.p_threads, len(cores))
     bars = Rect(r.x, r.y + 72, r.w, r.h - 98)
     w = max(1, (bars.w - 14 - 3 * (len(cores) - 2)) // max(1, len(cores)))
@@ -281,7 +333,7 @@ def ram(c, skin, s, ui):
                      n=60, guides=True)
 
 
-def _two_rates(c, skin, s, r, rows):
+def _two_rates(c, skin, s, r, rows, totals=("", "")):
     """Two rates one above the other, each with its history. The graphs scale
     to their own peak, so the peak is written next to them."""
     h = r.h // 2
@@ -305,16 +357,44 @@ def _two_rates(c, skin, s, r, rows):
             c.text(r.x, base + 23, label, skin.words, 16, colour)
             c.text(r.x + c.text_w(label, skin.words, 16) + 8, base + 23, note, skin.words, 16, skin.dim)
         else:
-            c.text(r.r - (62 if skin.shouts and i == 0 else 0), base, note, skin.words, 18,
+            right = r.r - (62 if skin.shouts and i == 0 else 0)
+            both = ", ".join(filter(None, (totals[i], note)))
+            if c.text_w(both, skin.words, 18) < right - x - 80:
+                note = both
+            elif totals[i]:         # what's left without the peak
+                note = totals[i]
+            c.text(right, base, note, skin.words, 18,
                    skin.dim, "rs")
         skin.history(c, box, values, colour, top=max([1e5, *values]), n=bars, guides=True)
 
 
 def net(c, skin, s, ui):
     d = s.get("net") or {"down": None, "up": None}
-    r = skin.tile(c, skin.page_rect(), "NETWORK", "net")
+    ping = latency(s)
+    r = skin.tile(c, skin.page_rect(), "NETWORK" + (", " + ping if ping else ""), "net")
     _two_rates(c, skin, s, r, ((d["down"], "net.down", "", "down", skin.s["down"]),
-                               (d["up"], "net.up", "", "up", skin.s["up"])))
+                               (d["up"], "net.up", "", "up", skin.s["up"])),
+               ["%s %s today" % size_of(d[k]) if d.get(k) is not None else ""
+                for k in ("today_down", "today_up")])
+
+
+def top(c, skin, s, ui):
+    """What's using the PC, the busiest first."""
+    r = skin.tile(c, skin.page_rect(), "BUSIEST PROGRAMS", "top")
+    right = r.r - (62 if skin.shouts else 0)
+    c.text(right - 100, r.y + 14, "CPU", skin.words, 16, skin.dim, "rs")
+    c.text(right, r.y + 14, "RAM", skin.words, 16, skin.dim, "rs")
+    for i, p in enumerate((s.get("top") or {"programs": ()})["programs"]):
+        y = r.y + 46 + i * 38
+        if y > r.b:
+            break
+        name = p["name"]
+        while len(name) > 3 and c.text_w(name, skin.words, 20) > right - r.x - 164:
+            name = name[:-1].rstrip()
+        c.text(r.x, y, name, skin.words, 20, skin.fg)
+        c.text(right - 100, y, pct(p["cpu"]) + "%", skin.numbers, 22, skin.fg, "rs")
+        c.text(right, y, "%.1f GB" % (p["ram"] / GB), skin.words, 18, skin.dim, "rs")
+        skin.bar(c, Rect(r.x, y + 7, r.w, 5), p["cpu"] / 100, skin.s["cpu"])
 
 
 def disk(c, skin, s, ui):
@@ -325,7 +405,7 @@ def disk(c, skin, s, ui):
         c.text(r.x, y + 22, drv["name"], skin.words, 24, skin.fg)
         c.text(r.r - (62 if skin.shouts and i == 0 else 0), y + 22, "%.0f GB free" % (drv["free"] / GB), skin.words, 20, skin.fg, "rs")
         skin.bar(c, Rect(r.x, y + 28, r.w, 14), drv["percent"] / 100,
-                 level(skin, drv["percent"], skin.s["disk"], 85, 95))
+                 level(skin, drv["percent"], skin.s["disk"], *DISK_FULL))
     y = r.y + 100
     _two_rates(c, skin, s, Rect(r.x, y, r.w, r.b - y),
                ((d["read"], "disk.read", "READ", "down", skin.s["down"]),
@@ -383,7 +463,7 @@ def notice(title, detail):
 
 
 PAGES = {"home": home, "gpu": gpu, "claude": claude, "clock": clock, "idle": idle,
-         "cpu": cpu, "ram": ram, "net": net, "disk": disk}
+         "cpu": cpu, "ram": ram, "net": net, "disk": disk, "top": top}
 
 
 class Ui:

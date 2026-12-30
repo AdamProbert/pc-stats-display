@@ -19,6 +19,7 @@ class Config:
     rotation: int = 0               # 0 or 180
     p_threads: int = 16             # threads that belong to P-cores
     network_adapter: str = "auto"
+    ping_host: str = "1.1.1.1"      # empty turns it off
     drives: list = field(default_factory=lambda: ["C:"])
     gpu_index: int = 0
     claude_usage: bool = False      # uses the Claude Code login on this PC

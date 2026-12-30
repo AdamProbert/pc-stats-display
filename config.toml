@@ -30,6 +30,10 @@ p_threads = 16
 # Tailscale and WSL traffic isn't added twice.
 network_adapter = "auto"
 
+# Gets a ping every 10 seconds to measure the latency. 1.1.1.1 is Cloudflare,
+# "" turns it off.
+ping_host = "1.1.1.1"
+
 # Only these drives are ever looked at
 drives = ["C:", "E:"]
 
@@ -48,3 +52,5 @@ disk = 2.0
 gpu = 1.0
 cpu_temp = 2.0
 claude = 600.0
+top = 5.0
+ping = 10.0

@@ -121,19 +121,44 @@ def test_a_cpu_stuck_at_full_load_raises_the_alarm(seconds, bad):
 def test_heat_disk_ram_and_claude_alarms():
     pc = Pc()
     pc.data["cpu_temp"]["temp"], pc.data["gpu"]["temp"] = 96.0, 86.0
-    pc.data["disk"]["drives"] = [{"name": "C:", "percent": 91.0, "free": 43 * GB},
-                                 {"name": "E:", "percent": 77.0, "free": 431 * GB}]
+    pc.data["disk"]["drives"] = [{"name": "C:", "percent": 96.0, "free": 18 * GB},
+                                 {"name": "E:", "percent": 94.0, "free": 110 * GB}]
     pc.data["claude"]["week"] = 96.0
     pc.run(5)
     assert set(pc.pace.snapshot().alerts) == {"disk", "claude"}
     pc.run(40)
     a = pc.pace.snapshot().alerts
     assert a["cpu"][0] == 2 and a["gpu"][0] == 1
-    assert a["disk"] == (1, ["C: 43 GB left", "43 GB left"])
+    assert a["disk"] == (1, ["C: 18 GB left", "18 GB left"])
     assert a["claude"][0] == 2 and "ram" not in a
     pc.data["cpu_temp"]["temp"] = 60.0
     pc.run(12)
     assert "cpu" not in pc.pace.snapshot().alerts
+
+
+def test_three_lost_pings_mean_no_internet_and_the_worst_disk_counts():
+    pc = Pc()
+    pc.data["ping"] = {"ms": None, "lost": 2}
+    pc.data["disk"]["drives"][0]["percent"] = 98.0
+    pc.run(2)
+    assert pc.pace.snapshot().alerts["disk"][0] == 2 and "net" not in pc.pace.snapshot().alerts
+    pc.data["ping"] = {"ms": None, "lost": 3}
+    pc.run(2)
+    assert pc.pace.snapshot().alerts["net"] == (2, ["no internet"])
+
+
+def test_busiest_programs_are_never_mixed_and_temperature_gaps_stay_lined_up():
+    pc = Pc()
+    for i in range(60):
+        pc.data["top"] = {"programs": [{"name": "AB"[i % 2], "cpu": 50.0 * (i % 2), "ram": 1}]}
+        if i == 30:
+            pc.data["cpu_temp"] = None
+        pc.run(1)
+        p = pc.pace.snapshot().get("top")["programs"][0]
+        assert (p["name"], p["cpu"]) in (("A", 0.0), ("B", 50.0))
+    s = pc.pace.snapshot()
+    load, temp = s.history("cpu.total"), s.history("cpu_temp.temp")
+    assert len(load) == len(temp) and temp[-1] is None and temp[1] == 50.0
 
 
 @pytest.mark.parametrize("skin", SKINS)

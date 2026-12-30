@@ -1,4 +1,7 @@
 """CPU, RAM, network and disk."""
+import datetime as dt
+import json
+import os
 import socket
 import time
 
@@ -39,11 +42,50 @@ def default_adapter():
     raise LookupError("no adapter has the address of the default route")
 
 
+class Today:
+    """Adds up the data of one day. Windows only counts since the last restart,
+    so the total is kept in a file."""
+    SAVE_S = 60
+
+    def __init__(self, path, today=dt.date.today, booted=None):
+        self.path, self._today, self._saved = path, today, float("-inf")
+        self._booted = booted or (lambda: dt.date.fromtimestamp(psutil.boot_time()))
+        try:
+            self._s = json.loads(path.read_text())
+            assert {"day", "nic", "last", "total"} <= set(self._s)
+        except (OSError, ValueError, AssertionError, TypeError):
+            self._s = None
+
+    def add(self, nic, counts):
+        """counts: bytes in and out since Windows started. Returns today's."""
+        day, s = self._today().isoformat(), self._s
+        if s is None:       # first run: only a PC started today knows its whole day
+            total = counts if self._booted().isoformat() == day else [0, 0]
+        elif s["day"] != day:
+            total = [0, 0]
+        elif s["nic"] != nic:
+            total = s["total"]
+        else:               # counters start again after a restart
+            total = [t + (c - l if c >= l else c) for t, c, l in zip(s["total"], counts, s["last"])]
+        self._s = {"day": day, "nic": nic, "last": list(counts), "total": list(total)}
+        if time.monotonic() - self._saved > self.SAVE_S:
+            self.save()
+        return total
+
+    def save(self):
+        if self._s:
+            self._saved = time.monotonic()
+            self.path.parent.mkdir(exist_ok=True)
+            new = self.path.with_suffix(".new")
+            new.write_text(json.dumps(self._s))
+            os.replace(new, self.path)      # never half a file
+
+
 class Net(Provider):
     name = "net"
 
-    def __init__(self, adapter="auto", clock=time.monotonic):
-        self.adapter, self._clock = adapter, clock
+    def __init__(self, adapter="auto", clock=time.monotonic, today=None):
+        self.adapter, self._clock, self._day = adapter, clock, today
 
     def _counters(self):
         return self._clock(), psutil.net_io_counters(pernic=True)[self._nic]
@@ -56,10 +98,18 @@ class Net(Provider):
     def read(self):
         (t0, a), (t1, b) = self._last, self._counters()
         self._last = (t1, b)
-        dt = max(t1 - t0, 1e-3)
+        gap = max(t1 - t0, 1e-3)
         # counters start again at 0 when an adapter is reset
-        return {"down": max(0, b.bytes_recv - a.bytes_recv) / dt,
-                "up": max(0, b.bytes_sent - a.bytes_sent) / dt}
+        out = {"down": max(0, b.bytes_recv - a.bytes_recv) / gap,
+               "up": max(0, b.bytes_sent - a.bytes_sent) / gap}
+        if self._day:
+            out["today_down"], out["today_up"] = self._day.add(
+                self._nic, [b.bytes_recv, b.bytes_sent])
+        return out
+
+    def close(self):
+        if self._day:
+            self._day.save()
 
 
 class Disk(Provider):

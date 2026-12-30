@@ -59,7 +59,8 @@ A tile gets a yellow border, or a red one if it's worse, with a few words about 
 | CPU temperature | 85 °C for 30 seconds | 95 °C for 30 seconds |
 | GPU temperature | 85 °C for 30 seconds | 90 °C for 30 seconds |
 | RAM | 90% for a minute | 95% for a minute |
-| A disk | 90% full | 95% full |
+| A disk | 95% full | 98% full |
+| Internet | | 3 pings in a row lost |
 | Claude session or week | 80% used | 95% used |
 
 ## Keep it running
@@ -94,6 +95,12 @@ Windows doesn't give normal programs the real CPU temperature, so the app gets i
 
 The display picks it up within about a minute. Set HWiNFO to start with Windows to keep it working after a restart.
 
+## Network
+
+The latency comes from a ping to 1.1.1.1 (Cloudflare) every 10 seconds. Change `ping_host` in [config.toml](config.toml) to ping something else, or empty it to turn that off.
+
+Today's download and upload count from midnight and are kept in `logs/net-today.json`. On the first day they start when the app does, unless the PC was started that day too.
+
 ## Claude usage
 
 With `claude_usage = true` in [config.toml](config.toml), the app asks Anthropic every 10 minutes how much of your session and week you've used. It uses the login Claude Code keeps on this PC, only reads it, and sends it nowhere else.
@@ -106,7 +113,7 @@ Each source of numbers (a provider) runs in its own thread and puts its latest r
 
 | Folder | What's in it |
 |---|---|
-| `src/pcstats/providers` | CPU, RAM, network, disk, GPU, CPU temperature and Claude usage |
+| `src/pcstats/providers` | CPU, RAM, network, disk, GPU, CPU temperature, busiest programs, latency and Claude usage |
 | `src/pcstats/ui` | Pages, looks and drawing |
 | `src/pcstats/transport.py` | Sends changes, and a simulator about as slow as the real link |
 | `src/pcstats/mel007` | 3 files copied from upstream |

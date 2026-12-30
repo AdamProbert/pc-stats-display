@@ -169,7 +169,7 @@ def test_a_new_period_does_not_show_the_last_ones_usage():
 @pytest.mark.parametrize("skin", SKINS)
 def test_stale_notes_draw_on_every_page(skin):
     s = Snapshot({}, {}, stale={n: (7200, "see the log") for n in
-                                ("cpu", "cpu_temp", "ram", "net", "disk", "gpu", "claude")})
+                                ("cpu", "cpu_temp", "ram", "net", "disk", "gpu", "claude", "top")})
     for page in PAGES:
         a = Ui(SKINS[skin], page).render(s).img
         b = Ui(SKINS[skin], page).render(Snapshot({}, {}, s.now)).img
@@ -229,6 +229,75 @@ def test_claude_usage_is_off_by_default():
     from pcstats.providers import from_config
     assert "claude" not in [p.name for p in from_config(Config())]
     assert "claude" in [p.name for p in from_config(Config(claude_usage=True))]
+
+
+def test_data_today_survives_restarts_and_starts_over_at_midnight(tmp_path):
+    from pcstats.providers.system import Today
+    day, boot = [dt.date(2026, 12, 30)], [dt.date(2026, 12, 28)]
+    f = tmp_path / "logs" / "net.json"
+
+    def new():
+        return Today(f, lambda: day[0], lambda: boot[0])
+
+    t = new()
+    assert t.add("eth", [5000, 500]) == [0, 0]          # earlier days are in there
+    assert t.add("eth", [5100, 510]) == [100, 10]
+    t.save()
+    t = new()
+    assert t.add("eth", [5300, 520]) == [300, 20]       # the app was closed for a while
+    assert t.add("eth", [50, 5]) == [350, 25]           # Windows restarted
+    assert t.add("wifi", [9000, 900]) == [350, 25]      # another adapter
+    day[0] = dt.date(2026, 12, 31)
+    assert t.add("wifi", [9100, 910]) == [0, 0]
+    f.write_text("{broken")
+    boot[0] = day[0]
+    assert new().add("eth", [70, 7]) == [70, 7]         # started today, so it's all from today
+
+
+def test_programs_add_up_by_name_and_do_not_flip_flop():
+    from pcstats.providers.programs import Programs
+    now, procs = [0.0], []
+    p = Programs(lambda: list(procs), lambda: now[0], cpus=10)
+    p._last = 0.0, {}
+
+    def after(**cpu):
+        now[0] += 5
+        for i, (n, used) in enumerate(cpu.items()):
+            old = next((x for x in procs if x[2] == n + ".exe" and x[0] == i), None)
+            if old:
+                procs.remove(old)
+            procs.append((i, 1, n + ".exe", (old[3] if old else 0) + used, 100))
+        return [(x["name"], round(x["cpu"])) for x in p.read()["programs"]]
+
+    assert after(node=10, chrome=5) == [("Node", 20), ("Chrome", 10)]
+    assert after(node=8, chrome=10) == [("Node", 16), ("Chrome", 20)]
+    assert after(node=2, chrome=10) == [("Chrome", 20), ("Node", 4)]
+    procs.append((99, 1, "chrome.exe", 5.0, 100))       # a second process, started just now
+    top = p.read
+    now[0] += 5
+    assert [(x["name"], x["ram"]) for x in top()["programs"]][0] == ("Chrome", 200)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows calls")
+def test_the_real_process_list_has_this_process():
+    import os
+
+    from pcstats.providers.programs import processes
+    me = next(p for p in processes() if p[0] == os.getpid())
+    assert me[2].lower().startswith("python") and me[3] > 0 and me[4] > 5e6
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows calls")
+def test_ping_this_pc_and_count_lost_ones(monkeypatch):
+    from pcstats.providers.ping import Ping
+    p = Ping("127.0.0.1")
+    p.open()
+    assert p.read()["ms"] is not None and p.read()["lost"] == 0
+    monkeypatch.setattr(p, "ask", lambda: None)
+    p.read()
+    assert p.read() == {"ms": None, "lost": 2}
+    p.close()
+    p.close()
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows registry")

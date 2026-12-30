@@ -39,6 +39,7 @@ The last one draws every page in every look into `docs/ui` and prints the size a
 
 - Don't use psutil's disk counters. They open every physical drive, including the display. `providers/pdh.py` reads only the drives listed in `config.toml`.
 - CPU temperature comes from HWiNFO's gadget reporting in the registry (`providers/hwinfo.py`). The Windows thermal zone on this PC always says 28 °C, don't use it.
+- Don't list processes with psutil, it hung for minutes with the CPU at 100%. `providers/programs.py` gets them all with one Windows call.
 - Touch positions come from `calibration.json`, made by running the app with `--calibrate`. The numbers are for this one display.
 - `src/pcstats/mel007` is copied from upstream and a test compares it with the original. Don't edit it.
 - `vendor/` and `resources/downloads/` aren't in git. Upstream is pinned to a commit in `flash/common.ps1`.

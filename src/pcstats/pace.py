@@ -9,9 +9,10 @@ import time
 from collections import defaultdict, deque
 
 from .store import Snapshot
+from .ui.pages import DISK_FULL
 
-TILES = {"cpu": ("cpu", "cpu_temp"), "gpu": ("gpu",), "ram": ("ram",), "net": ("net",),
-         "disk": ("disk",), "claude": ("claude",)}
+TILES = {"cpu": ("cpu", "cpu_temp"), "gpu": ("gpu",), "ram": ("ram",), "net": ("net", "ping"),
+         "top": ("top",), "disk": ("disk",), "claude": ("claude",)}
 SAMPLE_S = 1.0
 GLIDE_S = 1.0
 SPIKE_S = 5             # over the limit for this long counts as a spike
@@ -92,6 +93,7 @@ class Pace:
         self.live, self.slow_s, self.fast_s, self.clock = live, slow_s, min(fast_s, slow_s), clock
         self._tiles = {name: _Tile() for name in TILES}
         self._hist = defaultdict(lambda: deque(maxlen=120))     # one point per slow_s
+        self._fine = defaultdict(lambda: deque(maxlen=120))     # one point per second
         self._hist_samples = defaultdict(list)
         self._hist_due = 0.0
         self._next, self._page, self._now, self._seen = 0.0, None, 0.0, None
@@ -138,10 +140,14 @@ class Pace:
                 for key, v in (s.get(name) or {}).items():
                     if _number(v):
                         self._hist_samples["%s.%s" % (name, key)].append(v)
+                        self._fine["%s.%s" % (name, key)].append(v)
+        if not s.get("cpu_temp"):       # shares a graph with the load, so leave a gap
+            self._fine["cpu_temp.temp"].append(None)
         if now >= self._hist_due:
             self._hist_due = self._after(now, self.slow_s)
+            self._hist_samples["cpu_temp.temp"]
             for key, values in self._hist_samples.items():
-                self._hist[key].append(sum(values) / len(values))
+                self._hist[key].append(sum(values) / len(values) if values else None)
             self._hist_samples.clear()
         for name, tile in self._tiles.items():
             live = {n: s.get(n) for n in TILES[name]}
@@ -150,7 +156,7 @@ class Pace:
                     tile.samples[n].clear()
                 else:
                     tile.samples[n].append(v)
-            step = self.fast_s if name == self._page or self.spiking(name, now) else self.slow_s
+            step = self.fast_s if name == self._page or self.spiking("cpu" if name == "top" else name, now) else self.slow_s
             tile.due = min(tile.due, self._after(now, step))
             shown = tile.new and tile.new["data"]
             came_or_went = not shown or any((shown[n] is None) != (v is None)
@@ -162,12 +168,13 @@ class Pace:
     def _show(self, name, tile, live, now, jump):
         # an open page has the last two minutes second by second, tiles have 10 s steps
         def history(key):
-            return self._seen.history(key) if name == self._page else tuple(self._hist[key])
+            return tuple((self._fine if name == self._page else self._hist)[key])
         keys = {k for n in TILES[name] for k in
                 ("%s.%s" % (n, x) for x, v in (live[n] or {}).items() if _number(v))}
         keys |= set(tile.new["hist"]) if tile.new else set()
-        before = None if jump or tile.new is None else tile.at(now)
-        tile.new = {"data": {n: mean(tile.samples[n]) if v is not None else None
+        # an average or a glide between two different programs means nothing
+        before = None if jump or tile.new is None or name == "top" else tile.at(now)
+        tile.new = {"data": {n: v if v is None or name == "top" else mean(tile.samples[n])
                              for n, v in live.items()},
                     "hist": {k: history(k) for k in keys}}
         tile.old, tile.t0 = before, now
@@ -209,11 +216,13 @@ class Pace:
         full, very = (w.lasted(now) >= 60 for w in self._full)
         if full:
             yield "ram", (2 if very else 1, ["nearly full"])
-        drives = [d for d in (s.get("disk") or {}).get("drives", ()) if d["percent"] >= 90]
+        drives = [d for d in (s.get("disk") or {}).get("drives", ()) if d["percent"] >= DISK_FULL[0]]
         if drives:
             d = max(drives, key=lambda d: d["percent"])
             left = "%.0f GB left" % (d["free"] / GB)
-            yield "disk", (2 if d["percent"] >= 95 else 1, ["%s %s" % (d["name"], left), left])
+            yield "disk", (2 if d["percent"] >= DISK_FULL[1] else 1, ["%s %s" % (d["name"], left), left])
+        if ((s.get("ping") or {}).get("lost") or 0) >= 3:
+            yield "net", (2, ["no internet"])
         c = s.get("claude") or {}
         used = [(c[k] or 0, k) for k in ("session", "week") if k in c]
         if used and max(used)[0] >= 80:
