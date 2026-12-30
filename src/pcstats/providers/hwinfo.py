@@ -38,7 +38,7 @@ def cpu_temp(values):
     for label, (text, raw) in values.items():
         if label.strip().lower() == "cpu package" and text.strip().endswith("C"):
             return float(raw.replace(",", "."))
-    raise LookupError("HWiNFO isn't reporting CPU Package temperature")
+    raise LookupError("HWiNFO has no CPU Package")
 
 
 def hwinfo_pid():

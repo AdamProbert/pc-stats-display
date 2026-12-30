@@ -10,10 +10,11 @@ A small touchscreen that hangs under my monitor and shows what the PC is doing. 
 |---|---|
 | App, in a preview window | Works with real numbers from this PC |
 | Look | Blueprint green, the [other 5](docs/ui/options-1x.png) are still there to switch to |
-| Claude | A mock-up, the numbers are made up and tagged SAMPLE |
+| Claude session and week usage | Works, see below |
 | CPU temperature | Shows `--` until HWiNFO is set up, see below |
 | Display firmware | Flashed, version 0.4.0 |
-| Running on the real display | Works, including touch. You have to start the app yourself for now |
+| Running on the real display | Works, including touch |
+| Starting with Windows | Works once you turn it on, see below |
 | Mount | Being designed |
 
 ## Try it
@@ -46,6 +47,28 @@ On the real display, run it without `--preview`. The first time, add `--calibrat
 
 Add `--sample` for made-up numbers or `--skin comic-ink` to start with a certain look. The rest of the settings are in [config.toml](config.toml).
 
+## Keep it running
+
+This starts the app when you sign in to Windows, without a window:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File src\startup.ps1
+```
+
+Add `-Remove` to turn that off again. To start it in the background right now:
+
+```powershell
+.venv\Scripts\pythonw src --background
+```
+
+```powershell
+.venv\Scripts\python src --stop
+```
+
+In the background it starts again by itself after a crash, or when it hangs for a minute. What happened is in `logs/pcstats.log`, which keeps the last 4 MB or so.
+
+If a reading stops coming in, its tile says how old the last one is. Tap the tile to see why. If the whole app closes or crashes, the display says so too, but it can't when the app gets killed from outside. Then the old numbers stay up until it's back.
+
 ## CPU temperature
 
 Windows doesn't give normal programs the real CPU temperature, so the app gets it from [HWiNFO](https://www.hwinfo.com/), which has to be running.
@@ -56,13 +79,19 @@ Windows doesn't give normal programs the real CPU temperature, so the app gets i
 
 The display picks it up within about a minute. Set HWiNFO to start with Windows to keep it working after a restart.
 
+## Claude usage
+
+With `claude_usage = true` in [config.toml](config.toml), the app asks Anthropic every 10 minutes how much of your session and week you've used. It uses the login Claude Code keeps on this PC, only reads it, and sends it nowhere else.
+
+It isn't a documented address, so it could stop working. If the numbers go to `--`, open Claude Code first, because that renews the login.
+
 ## How it works
 
 Each source of numbers (a provider) runs in its own thread and puts its latest reading in a store. Once a second the app draws a page from the store, works out which areas changed and sends only those. If a provider hangs or fails its numbers go blank after a few seconds, the rest carries on.
 
 | Folder | What's in it |
 |---|---|
-| `src/pcstats/providers` | CPU, RAM, network, disk, GPU and CPU temperature |
+| `src/pcstats/providers` | CPU, RAM, network, disk, GPU, CPU temperature and Claude usage |
 | `src/pcstats/ui` | Pages, looks and drawing |
 | `src/pcstats/transport.py` | Sends changes, and a simulator about as slow as the real link |
 | `src/pcstats/mel007` | 3 files copied from upstream |

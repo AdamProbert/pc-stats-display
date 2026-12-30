@@ -11,9 +11,7 @@ TITLES = {"cpu": "CPU", "ram": "RAM", "net": "NETWORK", "disk": "DISK", "gpu": "
 SHORT = {**TITLES, "net": "NET"}
 GB = 1024 ** 3
 
-# Made up until there's a provider for them. Always drawn with a SAMPLE tag.
-# (limit, percent used, when it resets)
-CLAUDE = (("SESSION", 62, "resets 16:00"), ("WEEK", 31, "resets Mon 12:00"))
+# Made up until there's a provider for it. Always drawn with a SAMPLE tag.
 MEETING_AT, MEETING = "14:30", "Design review"
 
 
@@ -57,6 +55,24 @@ def cpu_temp(c, skin, x, y, s, size, anchor="l"):
     d = s.get("cpu_temp")
     t = d and d["temp"]
     number(c, skin, x, y, pct(t), "°C", size, level(skin, t, skin.fg, 85, 95), anchor)
+
+
+def ago(seconds):
+    if seconds is None:
+        return "no data"
+    n, unit = ((seconds, "s") if seconds < 60 else (seconds / 60, "m") if seconds < 3600
+               else (seconds / 3600, "h"))
+    return "%d%s old" % (n, unit)
+
+
+def stale_note(s, page):
+    """What to say about old numbers on a page or tile, longest first."""
+    for name, what in ((page, ""), ("cpu_temp", "temp ")) if page == "cpu" else ((page, ""),):
+        old = s.stale(name)
+        if old:
+            age, why = what + ago(old[0]), old[1]
+            return [age + ": " + why, why, age]
+    return None
 
 
 def core_colours(skin, cores, p_threads):
@@ -157,15 +173,26 @@ def gpu_tile(c, skin, r, s):
     skin.history(c, Rect(r.x, r.b - 34, r.w, 34), s.history("gpu.load"), skin.s["gpu"], n=32)
 
 
+def claude_limits(s):
+    """(label, percent used, when it resets) for the session and the week."""
+    d = s.get("claude") or {}
+    for name in ("session", "week"):
+        used, at = d.get(name), d.get(name + "_resets")
+        if at and at <= s.now:      # a new period, so the number is about the last one
+            used = at = None
+        day = "" if at and at.date() == s.now.date() else "%a "
+        yield name.upper(), used, at.strftime("resets " + day + "%H:%M") if at else ""
+
+
 def claude_tile(c, skin, r, s):
-    """Mock-up, see claude(). Session and week side by side."""
+    """Session and week side by side."""
     w = (r.w - 24) // 2
-    for i, (label, used, _) in enumerate(CLAUDE):
+    for i, (label, used, _) in enumerate(claude_limits(s)):
         x = r.x + i * (w + 24)
-        number(c, skin, x, r.b - 2, str(used), "%", 42)
+        number(c, skin, x, r.b - 2, pct(used), "%", 42, fit=88)
         bx = x + 92
         c.text(bx, r.b - 20, label, skin.words, 18, skin.fg)
-        skin.bar(c, Rect(bx, r.b - 13, x + w - bx, 13), used / 100,
+        skin.bar(c, Rect(bx, r.b - 13, x + w - bx, 13), (used or 0) / 100,
                  level(skin, used, skin.s["claude"]))
 
 
@@ -177,9 +204,11 @@ TILES = {"cpu": cpu_tile, "ram": ram_tile, "net": net_tile, "disk": disk_tile, "
 
 def home(c, skin, s, ui):
     for key, r in skin.home_tiles().items():
-        inner = skin.tile(c, r, TITLES[key] if r.w > 170 else SHORT[key], key, ui.pressed == key,
-                          sample=key == "claude")
+        inner = skin.tile(c, r, TITLES[key] if r.w > 170 else SHORT[key], key, ui.pressed == key)
         TILES[key](c, skin, inner, s)
+        note = stale_note(s, key)
+        if note:
+            skin.note(c, r, [note[-1], "old"], False)
         ui.target(key, r, "open")
 
 
@@ -299,16 +328,15 @@ def disk(c, skin, s, ui):
 
 
 def claude(c, skin, s, ui):
-    """Mock-up. No provider yet, so the numbers are fixed and tagged."""
-    r = skin.tile(c, skin.page_rect(), "CLAUDE CODE", "claude", sample=True)
+    r = skin.tile(c, skin.page_rect(), "CLAUDE CODE", "claude")
     h = r.h // 2
-    for i, (label, used, resets) in enumerate(CLAUDE):
+    for i, (label, used, resets) in enumerate(claude_limits(s)):
         y = r.y + i * h
         right = r.r - (62 if skin.shouts and i == 0 else 0)
-        number(c, skin, r.x, y + 54, str(used), "%", 68)
+        number(c, skin, r.x, y + 54, pct(used), "%", 68)
         c.text(right, y + 28, label, skin.words, 22, skin.fg, "rs")
         c.text(right, y + 54, resets, skin.words, 18, skin.dim, "rs")
-        skin.bar(c, Rect(r.x, y + 66, r.w, min(28, h - 76)), used / 100,
+        skin.bar(c, Rect(r.x, y + 66, r.w, min(28, h - 76)), (used or 0) / 100,
                  level(skin, used, skin.s["claude"]))
 
 
@@ -341,6 +369,14 @@ def idle(c, skin, s, ui):
     ui.target("wake", Rect(0, 0, WIDTH, HEIGHT), "wake")
 
 
+def notice(title, detail):
+    """A screen for when the app isn't there to update it."""
+    c = Canvas()
+    c.text(WIDTH // 2, 150, title, "geist", 34, "#EDEBE6", "ms")
+    c.text(WIDTH // 2, 190, detail, "geist", 20, "#A9A79F", "ms")
+    return c
+
+
 PAGES = {"home": home, "gpu": gpu, "claude": claude, "clock": clock, "idle": idle,
          "cpu": cpu, "ram": ram, "net": net, "disk": disk}
 
@@ -367,6 +403,9 @@ class Ui:
             skin.ground(c, self.page)
         PAGES[self.page](c, skin, s, self)
         if self.page != "idle":
+            note = stale_note(s, self.page)
+            if note:
+                skin.note(c, skin.page_rect(), note, True)
             for page, r in skin.nav_rects().items():
                 self.target(page, r, "go")
             skin.draw_nav(c, DETAILS.get(self.page, self.page), self.pressed)

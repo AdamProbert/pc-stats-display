@@ -18,6 +18,7 @@ class Config:
     network_adapter: str = "auto"
     drives: list = field(default_factory=lambda: ["C:"])
     gpu_index: int = 0
+    claude_usage: bool = False      # uses the Claude Code login on this PC
     intervals: dict = field(default_factory=dict)   # provider name -> seconds
 
     def __post_init__(self):

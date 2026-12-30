@@ -28,6 +28,10 @@ drives = ["C:", "E:"]
 
 gpu_index = 0
 
+# Asks Anthropic for your Claude usage with the Claude Code login on this PC.
+# Turn it off to leave the login alone.
+claude_usage = true
+
 # Seconds between readings, per provider
 [intervals]
 cpu = 1.0
@@ -36,3 +40,4 @@ net = 1.0
 disk = 2.0
 gpu = 1.0
 cpu_temp = 2.0
+claude = 600.0

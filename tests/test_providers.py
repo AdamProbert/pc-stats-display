@@ -1,3 +1,6 @@
+import datetime as dt
+import http.server
+import json
 import sys
 import threading
 import time
@@ -7,7 +10,7 @@ import pytest
 from pcstats.providers.base import Provider, ProviderThread
 from pcstats.sample import sample
 from pcstats.store import Snapshot, Store
-from pcstats.ui.pages import PAGES, Ui, rate
+from pcstats.ui.pages import PAGES, Ui, claude_limits, rate, stale_note
 from pcstats.ui.skins import SKINS
 
 
@@ -121,6 +124,111 @@ def test_real_system_providers():
             assert all(0 <= v <= 100 for v in data["cores"])
         if p.name == "disk":
             assert [d["name"] for d in data["drives"]] == ["C:"]
+
+
+def test_old_readings_say_how_old_and_why():
+    now = [0.0]
+    store = Store(clock=lambda: now[0])
+    for name in ("cpu", "cpu_temp"):
+        store.expect(name)
+    now[0] = 9
+    assert store.snapshot().stale("cpu_temp") is None       # still starting up
+    store.put("cpu", {"total": 50.0, "cores": [1]}, max_age=4)
+    store.fail("cpu_temp", "HWiNFO isn't running")
+    now[0] = 18
+    s = store.snapshot()
+    assert s.stale("cpu") is None and s.stale("cpu_temp") == (None, "HWiNFO isn't running")
+    assert stale_note(s, "cpu")[-1] == "temp no data"
+    now[0] = 200
+    assert store.snapshot().stale("cpu") == (191, "no answer")
+    assert stale_note(store.snapshot(), "cpu") == ["3m old: no answer", "no answer", "3m old"]
+    store.put("cpu_temp", {"temp": 50.0}, max_age=7)
+    assert store.snapshot().stale("cpu_temp") is None
+
+
+def test_only_our_own_words_go_on_the_screen():
+    for error, why in ((LookupError("HWiNFO was closed"), "HWiNFO was closed"),
+                       (KeyError("x"), "see the log"), (OSError("a long one"), "see the log")):
+        def read(e=error):
+            raise e
+        store = Store()
+        t = ProviderThread(Fake(read), store)
+        t.start()
+        wait_for(lambda: store._why)
+        t.stop()
+        assert store._why == {"fake": why}
+
+
+def test_a_new_period_does_not_show_the_last_ones_usage():
+    s = sample()
+    assert [u for _, u, _ in claude_limits(s)] == [62.0, 31.0]
+    s.now += dt.timedelta(hours=2)
+    assert [u for _, u, _ in claude_limits(s)] == [None, 31.0]
+
+
+@pytest.mark.parametrize("skin", SKINS)
+def test_stale_notes_draw_on_every_page(skin):
+    s = Snapshot({}, {}, stale={n: (7200, "see the log") for n in
+                                ("cpu", "cpu_temp", "ram", "net", "disk", "gpu", "claude")})
+    for page in PAGES:
+        a = Ui(SKINS[skin], page).render(s).img
+        b = Ui(SKINS[skin], page).render(Snapshot({}, {}, s.now)).img
+        assert (a.tobytes() != b.tobytes()) is (page not in ("clock", "idle"))
+
+
+def test_claude_usage_from_an_answer():
+    from pcstats.providers.claude import parse
+    d = parse({"five_hour": {"utilization": 7.0, "resets_at": "2026-12-30T11:59:59.9+00:00"},
+               "seven_day": None})
+    at = dt.datetime(2026, 12, 30, 12, tzinfo=dt.timezone.utc).astimezone().replace(tzinfo=None)
+    assert d == {"session": 7.0, "session_resets": at, "week": None, "week_resets": None}
+
+
+def test_claude_login_is_checked_and_never_in_errors(tmp_path, monkeypatch):
+    from pcstats.providers import claude
+    monkeypatch.setattr(claude, "LOGIN", tmp_path / "login.json")
+    later, before = (time.time() + 999) * 1000, (time.time() - 999) * 1000
+    for value, expires, fine in (("abc", later, True), ("abc", before, False),
+                                 ("a\nbc", later, False), (None, later, False)):
+        claude.LOGIN.write_text(json.dumps(
+            {"claudeAiOauth": {"accessToken": value, "expiresAt": expires}}))
+        if fine:
+            assert claude.token() == value
+        else:
+            with pytest.raises(LookupError) as e:
+                claude.token()
+            assert "bc" not in str(e.value)
+
+
+def test_claude_login_does_not_follow_a_redirect(tmp_path, monkeypatch):
+    from pcstats.providers import claude
+    seen = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            seen.append(self.path)
+            self.send_response(302)
+            self.send_header("Location", "/elsewhere")
+            self.end_headers()
+
+        def log_message(self, *a):
+            pass
+
+    with http.server.HTTPServer(("127.0.0.1", 0), Handler) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        monkeypatch.setattr(claude, "URL", "http://127.0.0.1:%d/usage" % server.server_port)
+        monkeypatch.setattr(claude, "token", lambda: "test")
+        with pytest.raises(LookupError, match="302"):
+            claude.fetch()
+        server.shutdown()
+    assert seen == ["/usage"]
+
+
+def test_claude_usage_is_off_by_default():
+    from pcstats.config import Config
+    from pcstats.providers import from_config
+    assert "claude" not in [p.name for p in from_config(Config())]
+    assert "claude" in [p.name for p in from_config(Config(claude_usage=True))]
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows registry")

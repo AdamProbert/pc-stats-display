@@ -4,6 +4,7 @@ import threading
 import time
 
 from .mel007 import screen
+from .ui.pages import notice
 
 log = logging.getLogger(__name__)
 
@@ -19,6 +20,7 @@ class App:
         self.calibration = calibration or screen.Calibration()
         self.redraw = threading.Event()     # ask for a repaint from another thread
         self.last = {"bytes": 0, "ms": 0.0, "render_ms": 0.0}
+        self.beat = lambda: None            # called while the loop is alive
         self._halt = threading.Event()
 
     def stop(self):
@@ -38,6 +40,7 @@ class App:
         touches = screen.TouchFilter(self.calibration)
         next_draw = 0.0
         while not self._halt.is_set():
+            self.beat()
             now = time.monotonic()
             changed = False
             for kind, x, y in touches.feed(*display.touch()):
@@ -51,10 +54,20 @@ class App:
                     next_draw = now + self.refresh_s
                 self.draw(display)
             self._halt.wait(self.TOUCH_S)
+        display.show(notice("Stats app closed", "These would be old numbers").rgb565())
+
+    def _say_crashed(self, display):
+        """The panel keeps its last picture, so old numbers would look live."""
+        try:
+            if display:
+                display.show(notice("Stats app crashed", "The reason is in the log").rgb565())
+        except Exception as e:
+            log.warning("couldn't show the crash on the display: %s", e)
 
     def run(self):
         waiting = False
         while not self._halt.is_set():
+            self.beat()
             display = None
             try:
                 display = self.open_display()
@@ -66,6 +79,9 @@ class App:
                     log.warning("display not available, will keep trying: %s", e)
                 waiting = True
                 self._halt.wait(self.RETRY_S)
+            except Exception:
+                self._say_crashed(display)
+                raise
             finally:
                 if display:
                     try:

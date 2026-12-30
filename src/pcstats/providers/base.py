@@ -28,6 +28,7 @@ class ProviderThread(threading.Thread):
         super().__init__(name="provider-" + provider.name, daemon=True)
         self.provider, self.store = provider, store
         self._halt = threading.Event()
+        store.expect(provider.name)
 
     def stop(self):
         self._halt.set()
@@ -43,14 +44,19 @@ class ProviderThread(threading.Thread):
                 data = p.read()
                 # A reading that stops arriving goes blank after a few misses.
                 self.store.put(p.name, data, max_age=3 * p.interval + 1)
+                if failures:
+                    log.info("provider %s works again", p.name)
                 failures = 0
             except Exception as e:
                 failures += 1
                 if failures == 1:
                     log.warning("provider %s failed: %r", p.name, e)
+                # a plain LookupError is our own wording, fit for the screen
+                self.store.fail(p.name, str(e) if type(e) is LookupError else "see the log")
                 opened = False
                 self._close()
-                wait = min(self.MAX_BACKOFF, p.interval * 2 ** min(failures, 10))
+                wait = min(max(self.MAX_BACKOFF, p.interval),
+                           min(p.interval, self.MAX_BACKOFF / 2) * 2 ** min(failures, 10))
             self._halt.wait(wait)
         self._close()
 

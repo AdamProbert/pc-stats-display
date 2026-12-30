@@ -100,6 +100,16 @@ class Skin:
         """Top left corner of the HELD badge."""
         return WIDTH // 2 - 46, HEIGHT - 32
 
+    NOTE_X, NOTE_Y, NOTE_PAGE_X = 10, 18, 10    # from the tile's top right corner
+
+    def note(self, c, r, texts, page):
+        """Says in the title row that a reading is old. Draws the first text
+        that fits."""
+        room = r.w - 230 if page else r.w - 62
+        text = next((t for t in texts if c.text_w(t, self.words, 14) <= room), texts[-1])
+        c.text(r.r - (self.NOTE_PAGE_X if page else self.NOTE_X), r.y + self.NOTE_Y, text,
+               self.words, 14, self.warn, "rm")
+
     def sample_tag(self, c, x, y):
         """Marks made-up numbers. x, y = top right corner."""
         w = c.text_w(SAMPLE, self.words, 14) + 14
@@ -183,6 +193,7 @@ class Comic(Skin):
     """Ink-bordered panels with yellow narration, no nav bar. Tap a panel to
     open it, the X closes it."""
     shouts = True
+    NOTE_X, NOTE_Y, NOTE_PAGE_X = 14, 46, 14     # below the caption
     numbers, words = "archivo", "dm-sans"
     INK, PAPER, YELLOW, PINK = "#22190F", "#F7ECD8", "#F4B731", "#F7A1C4"
     TEAL, RED, RED_INK, CREAM = "#1C9C9A", "#F2552C", "#BF3A17", "#FFF8EC"
@@ -277,7 +288,7 @@ class Blueprint(Skin):
     bg, fg, dim, track = "#163A5F", "#FFFFFF", "#A9C1D9", "#28517A"
     line, deep, inset = "#8FD3FF", "#0B1F36", "#112F50"
     grid, edge = "#1D4168", "#4D83AF"
-    title_y = 16
+    title_y = NOTE_Y = 16
     warn, hot = "#FFD23F", "#D9480F"
     s = {"cpu": "#8FD3FF", "cpu_e": "#FFD23F", "ram": "#8FD3FF", "down": "#7FE0B0",
          "up": "#FF8552", "disk": "#FFD23F", "gpu": "#7FE0B0", "vram": "#8FD3FF",
@@ -335,7 +346,8 @@ class GreenBlueprint(Blueprint):
     bg, dim, track = "#14452F", "#A9D6BD", "#25583F"
     line, deep, inset = "#8FF0B8", "#08200F", "#0D3222"
     grid, edge = "#1B4F38", "#43916A"
-    title_y = 14            # shorter tiles, so keep clear of the numbers
+    NOTE_PAGE_X = 44        # left of the close mark
+    title_y = NOTE_Y = 14   # shorter tiles, so keep clear of the numbers
     s = {"cpu": "#8FF0B8", "cpu_e": "#FFD23F", "ram": "#8FF0B8", "down": "#8FF0B8",
          "up": "#FFB05C", "disk": "#FFD23F", "gpu": "#8FF0B8", "vram": "#FFD23F",
          "temp": "#FFB05C", "claude": "#FFB05C", "clock": "#FFFFFF"}

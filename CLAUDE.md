@@ -30,6 +30,7 @@ The last one draws every page in every look into `docs/ui` and prints the size a
 
 - Providers (`src/pcstats/providers`) each run in their own thread and write to the store. Old readings go blank, the graph history stays. A provider must never block the drawing.
 - A skin (`ui/skins.py`) owns the colours, fonts, navigation and rectangles. Pages (`ui/pages.py`) only fill those in, so a page change affects all 6 looks. The one in use is `blueprint-green`: no nav bar, every metric has a tile on the main page, there's no clock, and a tap anywhere on a page goes back.
+- `background.py` (`--background`) runs the app as a child process, logs its output to `logs/pcstats.log` and restarts it. Stop it with `--stop` before running the app any other way, only one program can have the COM port.
 - `transport.py` sends only the areas that changed. It also has the simulator, which works on 173 KB/s and 0.2 ms per round trip.
 - Images are sent as runs of colour along each row. Flat areas and horizontal lines are cheap. Gradients, dithering and vertical detail are slow.
 
@@ -40,7 +41,8 @@ The last one draws every page in every look into `docs/ui` and prints the size a
 - Touch positions come from `calibration.json`, made by running the app with `--calibrate`. The numbers are for this one display.
 - `src/pcstats/mel007` is copied from upstream and a test compares it with the original. Don't edit it.
 - `vendor/` and `resources/downloads/` aren't in git. Upstream is pinned to a commit in `flash/common.ps1`.
-- The Claude page and tile and the next meeting on the clock page show made-up numbers and have to keep their SAMPLE tag until they're connected to something real.
+- Claude usage (`providers/claude.py`) uses the user's Claude Code login. Never log or print it, renew it or send it anywhere but api.anthropic.com.
+- The next meeting on the clock page is made up and has to keep its SAMPLE tag.
 - The simulator is about a quarter too fast for full pages compared with the real display. The measured numbers are in the README.
 
 ## Working here
