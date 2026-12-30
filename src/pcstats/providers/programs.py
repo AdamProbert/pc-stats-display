@@ -14,6 +14,7 @@ from .base import Provider
 SYSTEM_PROCESS_INFORMATION = 5
 STATUS_INFO_LENGTH_MISMATCH = 0xC0000004
 KEEP = 6
+_size = 1 << 21          # grows when needed. A call takes 0.4 s here, so no second tries
 NAMES = {"msedgewebview2": "Edge WebView", "msedge": "Edge", "chrome-headless-shell": "Headless Chrome",
          "vmmem": "WSL", "vmmemwsl": "WSL", "com.docker.backend": "Docker", "docker desktop": "Docker",
          "code": "VS Code", "svchost": "Windows services", "msmpeng": "Defender",
@@ -31,13 +32,14 @@ def processes():
     query = ntdll.NtQuerySystemInformation
     query.argtypes = [ctypes.c_ulong, ctypes.c_void_p, ctypes.c_ulong, ctypes.POINTER(ctypes.c_ulong)]
     query.restype = ctypes.c_ulong
-    size, need = 1 << 20, ctypes.c_ulong()
+    global _size
+    need = ctypes.c_ulong()
     while True:
-        buf = ctypes.create_string_buffer(size)
-        status = query(SYSTEM_PROCESS_INFORMATION, buf, size, ctypes.byref(need))
+        buf = ctypes.create_string_buffer(_size)
+        status = query(SYSTEM_PROCESS_INFORMATION, buf, _size, ctypes.byref(need))
         if status != STATUS_INFO_LENGTH_MISMATCH:
             break
-        size = need.value + (1 << 18)       # more may have started meanwhile
+        _size = need.value + (1 << 19)      # more may have started meanwhile
     if status:
         raise OSError("NtQuerySystemInformation 0x%08x" % status)
     out, at, start = [], 0, ctypes.addressof(buf)
@@ -47,7 +49,7 @@ def processes():
         length, _, name = struct.unpack_from("<HH4xQ", buf, at + 56)
         pid, = struct.unpack_from("<Q", buf, at + 80)
         if pid:                             # 0 is idle time
-            text = ctypes.wstring_at(name, length // 2) if name and start <= name < start + size else "?"
+            text = ctypes.wstring_at(name, length // 2) if name and start <= name < start + _size else "?"
             out.append((pid, created, text, (user + kernel) / 1e7, private))
         if not step:
             return out
@@ -56,7 +58,7 @@ def processes():
 
 class Programs(Provider):
     """Programs with several processes count as one."""
-    name, interval = "top", 5.0
+    name, interval = "top", 10.0
 
     def __init__(self, read=processes, clock=time.monotonic, cpus=None):
         self._read, self._clock, self._cpus = read, clock, cpus or os.cpu_count()

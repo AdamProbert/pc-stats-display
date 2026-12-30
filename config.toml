@@ -52,5 +52,5 @@ disk = 2.0
 gpu = 1.0
 cpu_temp = 2.0
 claude = 600.0
-top = 5.0
+top = 10.0
 ping = 10.0
