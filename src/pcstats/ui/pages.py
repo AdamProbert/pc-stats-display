@@ -60,7 +60,7 @@ def cpu_temp(c, skin, x, y, s, size, anchor="l"):
 def ago(seconds):
     if seconds is None:
         return "no data"
-    n, unit = ((seconds, "s") if seconds < 60 else (seconds / 60, "m") if seconds < 3600
+    n, unit = ((1, "m") if seconds < 60 else (seconds / 60, "m") if seconds < 3600
                else (seconds / 3600, "h"))
     return "%d%s old" % (n, unit)
 
@@ -206,9 +206,14 @@ def home(c, skin, s, ui):
     for key, r in skin.home_tiles().items():
         inner = skin.tile(c, r, TITLES[key] if r.w > 170 else SHORT[key], key, ui.pressed == key)
         TILES[key](c, skin, inner, s)
-        note = stale_note(s, key)
+        note, colour = stale_note(s, key), None
         if note:
-            skin.note(c, r, [note[-1], "old"], False)
+            note = [note[-1], "old"]
+        elif key in s.alerts:
+            bad, note = s.alerts[key]
+            colour = skin.alarm(c, r, bad)
+        if note:
+            skin.note(c, r, note, False, colour)
         ui.target(key, r, "open")
 
 
@@ -403,7 +408,7 @@ class Ui:
             skin.ground(c, self.page)
         PAGES[self.page](c, skin, s, self)
         if self.page != "idle":
-            note = stale_note(s, self.page)
+            note = stale_note(s, self.page) or s.alerts.get(self.page, (0, None))[1]
             if note:
                 skin.note(c, skin.page_rect(), note, True)
             for page, r in skin.nav_rects().items():

@@ -102,13 +102,19 @@ class Skin:
 
     NOTE_X, NOTE_Y, NOTE_PAGE_X = 10, 18, 10    # from the tile's top right corner
 
-    def note(self, c, r, texts, page):
-        """Says in the title row that a reading is old. Draws the first text
+    def note(self, c, r, texts, page, colour=None):
+        """A few words in the title row, about old readings or a warning. Draws the first text
         that fits."""
         room = r.w - 230 if page else r.w - 62
         text = next((t for t in texts if c.text_w(t, self.words, 14) <= room), texts[-1])
         c.text(r.r - (self.NOTE_PAGE_X if page else self.NOTE_X), r.y + self.NOTE_Y, text,
-               self.words, 14, self.warn, "rm")
+               self.words, 14, colour or self.warn, "rm")
+
+    def alarm(self, c, r, bad):
+        """Makes a tile stand out. Returns the colour it used."""
+        colour = "#F2552C" if bad > 1 else self.warn
+        c.frame(r, colour, 3)
+        return colour
 
     def sample_tag(self, c, x, y):
         """Marks made-up numbers. x, y = top right corner."""

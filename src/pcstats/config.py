@@ -11,7 +11,10 @@ from .ui.skins import SKINS
 class Config:
     skin: str = "blueprint-green"
     pages: list = field(default_factory=lambda: list(ORDER))
-    refresh_s: float = 1.0          # how often the numbers on screen change
+    refresh_s: float = 10.0         # how often the numbers on screen change
+    busy_refresh_s: float = 2.0     # and while one is above normal, or its page is open
+    normal_usage: float = 70        # %
+    normal_temp: float = 85         # °C
     port: str = "auto"              # COMx, or auto to find the display by USB ID
     rotation: int = 0               # 0 or 180
     p_threads: int = 16             # threads that belong to P-cores
@@ -31,6 +34,8 @@ class Config:
             raise ValueError("pages must be some of " + ", ".join(ORDER))
         if not 0.2 <= self.refresh_s <= 60:
             raise ValueError("refresh_s must be between 0.2 and 60")
+        if not 0.2 <= self.busy_refresh_s <= 60:
+            raise ValueError("busy_refresh_s must be between 0.2 and 60")
         if any(not isinstance(v, (int, float)) or v < 0.2 for v in self.intervals.values()):
             raise ValueError("intervals must be at least 0.2 seconds")
 

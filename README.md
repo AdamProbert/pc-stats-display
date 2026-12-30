@@ -47,6 +47,21 @@ On the real display, run it without `--preview`. The first time, add `--calibrat
 
 Add `--sample` for made-up numbers or `--skin comic-ink` to start with a certain look. The rest of the settings are in [config.toml](config.toml).
 
+## When something's wrong
+
+The numbers change every 10 seconds. If CPU, GPU or RAM use goes over 70%, or a temperature over 85 °C, that tile changes every 2 seconds until it's back to normal. You can set all of these in [config.toml](config.toml).
+
+A tile gets a yellow border, or a red one if it's worse, with a few words about why.
+
+| What | Yellow | Red |
+|---|---|---|
+| CPU at 95% or more | 5 minutes | 15 minutes |
+| CPU temperature | 85 °C for 30 seconds | 95 °C for 30 seconds |
+| GPU temperature | 85 °C for 30 seconds | 90 °C for 30 seconds |
+| RAM | 90% for a minute | 95% for a minute |
+| A disk | 90% full | 95% full |
+| Claude session or week | 80% used | 95% used |
+
 ## Keep it running
 
 This starts the app when you sign in to Windows, without a window:
@@ -87,7 +102,7 @@ It isn't a documented address, so it could stop working. If the numbers go to `-
 
 ## How it works
 
-Each source of numbers (a provider) runs in its own thread and puts its latest reading in a store. Once a second the app draws a page from the store, works out which areas changed and sends only those. If a provider hangs or fails its numbers go blank after a few seconds, the rest carries on.
+Each source of numbers (a provider) runs in its own thread and puts its latest reading in a store. The app averages the readings, glides to the new numbers every 10 seconds and sends only the areas that changed. If a provider hangs or fails its numbers go blank after a few seconds, the rest carries on.
 
 | Folder | What's in it |
 |---|---|
@@ -102,7 +117,7 @@ To add a number, write a provider, add it to `from_config` in `providers/__init_
 
 ## How fast is it?
 
-On the real display a full page takes 200 to 320 ms to appear in Handheld dark (90 ms for the idle screen). I haven't measured Blueprint green yet, the simulator says 250 ms for the main page. The once-a-second update of the main page took 27 to 92 ms over 10 updates. The simulator uses the upstream author's 173 KB/s and comes out about a quarter too fast for full pages.
+On the real display a full page takes 200 to 320 ms to appear in Handheld dark (90 ms for the idle screen). I haven't measured Blueprint green yet, the simulator says 250 ms for the main page. With every tile of Blueprint green changing at once, the glide ran at about 15 frames a second. The simulator uses the upstream author's 173 KB/s and comes out about a quarter too fast for full pages.
 
 ```powershell
 $env:PYTHONPATH = 'src'; .venv\Scripts\python -m pcstats.shots docs/ui

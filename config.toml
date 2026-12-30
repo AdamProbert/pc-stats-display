@@ -7,8 +7,15 @@ skin = "blueprint-green"
 # Pages in swipe order, from home, gpu, claude and clock
 pages = ["home", "gpu", "claude"]
 
-# Seconds between updates of the numbers on screen
-refresh_s = 1.0
+# Seconds between updates of the numbers on screen. They're averages, so
+# nothing in between gets lost.
+refresh_s = 10.0
+
+# CPU, GPU or RAM use (%) or temperatures (°C) above these update that tile more
+# often. So does opening its page.
+normal_usage = 70
+normal_temp = 85
+busy_refresh_s = 2.0
 
 # "auto" finds the display by its USB ID, or name a port like "COM5"
 port = "auto"

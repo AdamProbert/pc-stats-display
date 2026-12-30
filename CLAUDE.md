@@ -30,6 +30,7 @@ The last one draws every page in every look into `docs/ui` and prints the size a
 
 - Providers (`src/pcstats/providers`) each run in their own thread and write to the store. Old readings go blank, the graph history stays. A provider must never block the drawing.
 - A skin (`ui/skins.py`) owns the colours, fonts, navigation and rectangles. Pages (`ui/pages.py`) only fill those in, so a page change affects all 6 looks. The one in use is `blueprint-green`: no nav bar, every metric has a tile on the main page, there's no clock, and a tap anywhere on a page goes back.
+- `pace.py` sits between the store and the pages. It averages, decides when each tile changes, glides to the new values and raises the alarms. `Pace` samples every second whatever the screen does.
 - `background.py` (`--background`) runs the app as a child process, logs its output to `logs/pcstats.log` and restarts it. Stop it with `--stop` before running the app any other way, only one program can have the COM port.
 - `transport.py` sends only the areas that changed. It also has the simulator, which works on 173 KB/s and 0.2 ms per round trip.
 - Images are sent as runs of colour along each row. Flat areas and horizontal lines are cheap. Gradients, dithering and vertical detail are slow.

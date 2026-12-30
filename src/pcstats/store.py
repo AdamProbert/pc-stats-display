@@ -10,7 +10,8 @@ HISTORY = 120
 class Snapshot:
     """What the pages draw from. Fixed once made."""
 
-    def __init__(self, data, histories, now=None, p_threads=16, stale=None):
+    def __init__(self, data, histories, now=None, p_threads=16, stale=None, alerts=None):
+        self.alerts = alerts or {}      # tile -> (1 or 2, texts), see pace.py
         self._stale = stale or {}
         self._data, self._hist = data, histories
         self.now = now or dt.datetime.now()

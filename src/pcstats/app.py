@@ -13,10 +13,13 @@ class App:
     TOUCH_S = 0.02
     RETRY_S = 2.0
 
-    def __init__(self, open_display, ui, get_snapshot, refresh_s=1.0, calibration=None):
-        """open_display() returns a Display and may raise while it's unplugged."""
+    def __init__(self, open_display, ui, get_snapshot, refresh_s=1.0, calibration=None, pace=None):
+        """open_display() returns a Display and may raise while it's unplugged. With a
+        pace that decides when to draw, else it's every refresh_s."""
         self.open_display, self.ui, self.get_snapshot = open_display, ui, get_snapshot
-        self.refresh_s = refresh_s
+        self.refresh_s, self.pace = refresh_s, pace
+        if pace:
+            self.get_snapshot = pace.snapshot
         self.calibration = calibration or screen.Calibration()
         self.redraw = threading.Event()     # ask for a repaint from another thread
         self.last = {"bytes": 0, "ms": 0.0, "render_ms": 0.0}
@@ -39,6 +42,7 @@ class App:
         """Runs until stopped or the display fails."""
         touches = screen.TouchFilter(self.calibration)
         next_draw = 0.0
+        self.redraw.set()
         while not self._halt.is_set():
             self.beat()
             now = time.monotonic()
@@ -46,10 +50,12 @@ class App:
             for kind, x, y in touches.feed(*display.touch()):
                 changed |= self.ui.touch(kind, *display.to_screen(x, y), now)
             changed |= self.ui.touch("tick", 0, 0, now)
+            if self.pace:
+                changed |= self.pace.step(now, self.ui.page)
             if self.redraw.is_set():
                 self.redraw.clear()
                 changed = True
-            if changed or now >= next_draw:
+            if changed or (not self.pace and now >= next_draw):
                 if now >= next_draw:
                     next_draw = now + self.refresh_s
                 self.draw(display)

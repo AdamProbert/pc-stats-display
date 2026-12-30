@@ -12,6 +12,7 @@ from .app import App
 from .calibrate import calibrate
 from .config import Config, load
 from .mel007 import screen
+from .pace import Pace
 from .providers import ProviderThread, from_config
 from .sample import sample
 from .store import Store
@@ -83,9 +84,10 @@ def main(argv=None):
     def toggle_hot():
         kind["now"] = ("normal" if args.sample else None) if kind["now"] == "hot" else "hot"
 
+    pace = Pace(snapshot, cfg.refresh_s, cfg.busy_refresh_s, cfg.normal_usage, cfg.normal_temp)
     if args.preview:
         from .preview import Preview
-        app = App(None, ui, snapshot, cfg.refresh_s)
+        app = App(None, ui, snapshot, cfg.refresh_s, pace=pace)
         run = Preview(app, cfg.rotation, toggle_hot=toggle_hot,
                       is_sample=lambda: bool(kind["now"])).run
     else:
@@ -99,7 +101,8 @@ def main(argv=None):
         calibration, found = screen.Calibration.load(CALIBRATION)
         if not found:
             logging.warning("touch isn't calibrated, run this once with --calibrate")
-        app = App(lambda: open_display(cfg.port, cfg.rotation), ui, snapshot, cfg.refresh_s, calibration)
+        app = App(lambda: open_display(cfg.port, cfg.rotation), ui, snapshot, cfg.refresh_s,
+                  calibration, pace)
         run = app.run
         if args.supervised:
             supervise_me(app)
