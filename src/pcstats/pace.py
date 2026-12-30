@@ -14,7 +14,8 @@ from .ui.pages import DISK_FULL
 TILES = {"cpu": ("cpu", "cpu_temp"), "gpu": ("gpu",), "ram": ("ram",), "net": ("net", "ping"),
          "top": ("top",), "disk": ("disk",), "claude": ("claude",)}
 SAMPLE_S = 1.0
-GLIDE_S = 1.0
+GLIDE_S, FAST_GLIDE_S = 1.0, 0.5
+FRAME_S, FAST_FRAME_S = 0.05, 0.1       # a spiking tile glides all the time, so with fewer steps
 SPIKE_S = 5             # over the limit for this long counts as a spike
 SETTLE_S = 10           # and it's over after this long back below it
 GB = 1024 ** 3
@@ -80,10 +81,11 @@ class _Tile:
     def __init__(self):
         self.old = self.new = None
         self.t0 = self.due = 0.0
+        self.glide = GLIDE_S
         self.samples = defaultdict(list)
 
     def at(self, now):
-        p = min(1.0, (now - self.t0) / GLIDE_S)
+        p = min(1.0, (now - self.t0) / self.glide)
         return blend(self.old, self.new, 1 - (1 - p) ** 3)      # fast start, soft landing
 
 
@@ -103,6 +105,7 @@ class Pace:
         self._hot = {"cpu": (Watch(temp, 3), Watch(95, 3)), "gpu": (Watch(temp, 3), Watch(90, 3))}
         self._full = (Watch(90, 2), Watch(95, 2))
         self._alerts = {}
+        self._frame, self._notes = 0.0, None
 
     def _after(self, now, step):
         """The next multiple of step, so that tiles change together."""
@@ -116,9 +119,14 @@ class Pace:
         self._page, self._now = page, now
         if now >= self._next or turned:
             self._next = now + SAMPLE_S
-            self._sample(now, turned)
-            return True
-        return any(now - t.t0 < GLIDE_S + 0.2 for t in self._tiles.values())
+            changed = self._sample(now, turned)
+            # these two show the time
+            return changed or turned or page in ("clock", "idle")
+        moving = [t.glide for t in self._tiles.values() if now - t.t0 < t.glide + 0.2]
+        if not moving or now - self._frame < (FRAME_S if GLIDE_S in moving else FAST_FRAME_S):
+            return False
+        self._frame = now
+        return True
 
     def snapshot(self):
         data, hist = {}, {}
@@ -133,7 +141,9 @@ class Pace:
     # ---- once a second ----
 
     def _sample(self, now, turned):
+        """Returns True if there's something new to draw."""
         s = self._seen = self.live()
+        shown_before = [t.t0 for t in self._tiles.values()]
         self._watch(s, now)
         for names in TILES.values():
             for name in names:
@@ -162,8 +172,13 @@ class Pace:
             came_or_went = not shown or any((shown[n] is None) != (v is None)
                                             for n, v in live.items())
             if turned or came_or_went or now >= tile.due:
+                tile.glide = FAST_GLIDE_S if step < self.slow_s else GLIDE_S
                 self._show(name, tile, live, now, jump=turned)
                 tile.due = self._after(now, step)
+        notes = self._alerts, {n: (age and age // 60, why) for n, (age, why) in s._stale.items()}
+        new = notes != self._notes or shown_before != [t.t0 for t in self._tiles.values()]
+        self._notes = notes
+        return new
 
     def _show(self, name, tile, live, now, jump):
         # an open page has the last two minutes second by second, tiles have 10 s steps

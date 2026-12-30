@@ -89,6 +89,20 @@ def test_it_glides_without_overshooting():
     assert len({v for v in seen if 20 < v < 60}) >= 8
 
 
+def test_nothing_is_drawn_between_updates():
+    pc = Pc()
+    pc.run(21)
+    drawn = []
+    for i in range(1000):       # 10 seconds of the display loop, 1 update in there
+        drawn.append(pc.pace.step(pc.now + i / 100, "home"))
+    assert 10 <= sum(drawn) <= 26
+    pc.now += 10
+    pc.data["cpu"]["total"] = 90.0
+    pc.run(12)
+    drawn = [pc.pace.step(pc.now + i / 100, "home") for i in range(1000)]
+    assert sum(drawn) <= 80
+
+
 def test_opening_a_page_is_immediate_and_live():
     pc = Pc()
     pc.run(20)

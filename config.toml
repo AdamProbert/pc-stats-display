@@ -47,7 +47,7 @@ claude_usage = true
 [intervals]
 cpu = 1.0
 ram = 2.0
-net = 1.0
+net = 2.0
 disk = 2.0
 gpu = 1.0
 cpu_temp = 2.0

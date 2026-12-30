@@ -254,28 +254,81 @@ def test_data_today_survives_restarts_and_starts_over_at_midnight(tmp_path):
     assert new().add("eth", [70, 7]) == [70, 7]         # started today, so it's all from today
 
 
+class FakeVisible:
+    """Rates are in CPUs, on a PC with 10."""
+
+    def __init__(self):
+        self.rates, self.hidden, self.busy, self.every = [], 0.0, 0.0, 0.0
+
+    def read(self, now):
+        return [(n, r, 100) for n, r in self.rates]
+
+    def total(self):
+        self.busy += 10 * (self.hidden + sum(r for _, r in self.rates))
+        self.every += 100
+        return self.busy, self.every
+
+
 def test_programs_add_up_by_name_and_do_not_flip_flop():
     from pcstats.providers.programs import Programs
-    now, procs = [0.0], []
-    p = Programs(lambda: list(procs), lambda: now[0], cpus=10)
-    p._last = 0.0, {}
+    v = FakeVisible()
+    p = Programs(v, listing=lambda: pytest.fail("not needed"), cpus=10)
+    p._total = v.total()
 
-    def after(**cpu):
-        now[0] += 5
-        for i, (n, used) in enumerate(cpu.items()):
-            old = next((x for x in procs if x[2] == n + ".exe" and x[0] == i), None)
-            if old:
-                procs.remove(old)
-            procs.append((i, 1, n + ".exe", (old[3] if old else 0) + used, 100))
-        return [(x["name"], round(x["cpu"])) for x in p.read()["programs"]]
+    def after(*rates):
+        v.rates = rates
+        return [(x["name"], round(x["cpu"]), x["ram"]) for x in p.read()["programs"]]
 
-    assert after(node=10, chrome=5) == [("Node", 20), ("Chrome", 10)]
-    assert after(node=8, chrome=10) == [("Node", 16), ("Chrome", 20)]
-    assert after(node=2, chrome=10) == [("Chrome", 20), ("Node", 4)]
-    procs.append((99, 1, "chrome.exe", 5.0, 100))       # a second process, started just now
-    top = p.read
-    now[0] += 5
-    assert [(x["name"], x["ram"]) for x in top()["programs"]][0] == ("Chrome", 200)
+    assert after(("Node", 2), ("Chrome", 1)) == [("Node", 20, 100), ("Chrome", 10, 100)]
+    assert after(("Node", 1.6), ("Chrome", 2)) == [("Node", 16, 100), ("Chrome", 20, 100)]
+    assert after(("Node", .4), ("Chrome", 1), ("Chrome", 1)) == [("Chrome", 20, 200), ("Node", 4, 100)]
+
+
+def test_the_long_list_is_only_used_when_windows_itself_is_the_busiest():
+    from pcstats.providers.programs import Programs
+    v, now, calls, scans = FakeVisible(), [0.0], [], [100.0]
+
+    def listing():
+        calls.append(1)
+        scans[0] += 30
+        return [(4, 1, "MsMpEng.exe", scans[0], 500), (5, 1, "node.exe", 7.0, 50)]
+
+    p = Programs(v, listing, lambda: now[0], cpus=10)
+    p._total = v.total()
+
+    def top(hidden):
+        now[0] += 10
+        v.rates, v.hidden = [("Node", 1.0)], hidden
+        x = p.read()["programs"][0]
+        return x["name"], round(x["cpu"])
+
+    assert top(0.8) == ("Node", 10) and not calls
+    assert top(3.0) == ("Windows", 30) and len(calls) == 1      # nothing to compare with yet
+    assert top(3.0) == ("Defender", 30) and len(calls) == 2
+    assert top(4.0) == ("Defender", 40) and len(calls) == 2     # known, so no need to ask
+    assert top(0.1) == ("Node", 10)
+    now[0] += 60
+    top(3.0)
+    assert len(calls) == 3
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows calls")
+def test_real_programs_come_and_go_without_leaking_handles():
+    import subprocess
+
+    from pcstats.providers.programs import Visible
+    v = Visible()
+    v.read(time.monotonic())
+    p = subprocess.Popen([sys.executable, "-c", "while True: pass"])
+    time.sleep(1.0)
+    rows = [r for r in v.read(time.monotonic()) if r[0].startswith("Python")]
+    assert max(r[1] for r in rows) > 0.2 and max(r[2] for r in rows) > 1e6
+    p.kill()
+    p.wait()
+    v.read(time.monotonic() + 1)
+    assert p.pid not in v._open
+    v.close()
+    assert not v._open
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows calls")
