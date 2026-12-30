@@ -8,9 +8,14 @@ from .canvas import HEIGHT, WIDTH, Canvas, Rect, mix
 
 ORDER = ("home", "gpu", "claude", "clock")
 DETAILS = {"cpu": "home", "ram": "home", "net": "home", "disk": "home"}
-TITLES = {"cpu": "CPU", "ram": "RAM", "net": "NETWORK", "disk": "DISK", "gpu": "GPU"}
+TITLES = {"cpu": "CPU", "ram": "RAM", "net": "NETWORK", "disk": "DISK", "gpu": "GPU",
+          "claude": "CLAUDE", "clock": None}
 SHORT = {**TITLES, "net": "NET"}
 GB = 1024 ** 3
+
+# Made up until there's a provider for them. Always drawn with a SAMPLE tag.
+CLAUDE_USED = 62
+MEETING_AT, MEETING = "14:30", "Design review"
 
 
 def rate(v):
@@ -67,7 +72,7 @@ def cpu_tile(c, skin, r, s):
     colours = core_colours(skin, cores, s.p_threads)
     if r.w / r.h > 2.4:             # wide: number left, threads right
         size = min(76, int(r.h * 0.8))
-        bw = 28 * (5 if r.w < 400 else 8) + 60
+        bw = 28 * (3 if r.w < 300 else 5 if r.w < 400 else 8) + 60
         number(c, skin, r.x, r.cy + int(size * 0.36), pct(total), "%", size, fit=r.w - bw - 8)
         bars = Rect(r.r - bw, r.y, bw, r.h)
     else:                           # tall: number above, threads below
@@ -123,6 +128,12 @@ def disk_tile(c, skin, r, s):
 def gpu_tile(c, skin, r, s):
     d = s.get("gpu")
     load, temp = (d["load"], d["temp"]) if d else (None, None)
+    if r.h < 80:                    # one row of numbers over the graph
+        number(c, skin, r.x, r.y + 35, pct(load), "%", 44)
+        number(c, skin, r.r, r.y + 35, pct(temp), "°C", 32, level(skin, temp, skin.fg, 75, 84), "r")
+        skin.history(c, Rect(r.x, r.y + 42, r.w, r.h - 42), s.history("gpu.load"),
+                     skin.s["gpu"], n=43)
+        return
     if r.h < 125:                   # no room for a row of its own under the number
         number(c, skin, r.x, r.y + 40, pct(load), "%", 52, fit=r.w)
         number(c, skin, r.x, r.y + 74, pct(temp), "°C", 32, level(skin, temp, skin.fg, 75, 84))
@@ -138,14 +149,33 @@ def gpu_tile(c, skin, r, s):
     skin.history(c, Rect(r.x, r.b - 34, r.w, 34), s.history("gpu.load"), skin.s["gpu"], n=32)
 
 
-TILES = {"cpu": cpu_tile, "ram": ram_tile, "net": net_tile, "disk": disk_tile, "gpu": gpu_tile}
+def claude_tile(c, skin, r, s):
+    """Mock-up, see claude()."""
+    x = number(c, skin, r.x, r.b - 3, str(CLAUDE_USED), "%", 40)
+    c.text(r.r, r.b - 20, "till 16:00", skin.words, 16, skin.dim, "rs")
+    x += 32
+    skin.bar(c, Rect(x, r.b - 13, r.r - x, 13), CLAUDE_USED / 100, skin.s["claude"])
+
+
+def clock_tile(c, skin, r, s):
+    """The time, with the next meeting under it (a mock-up, see clock())."""
+    c.digits(r.x, r.y + 33, s.now.strftime("%H:%M"), skin.numbers, 46, skin.fg)
+    c.text(r.r, r.y + 14, s.now.strftime("%a").upper() + " %d" % s.now.day, skin.words, 18,
+           skin.dim, "rs")
+    skin.sample_tag(c, r.r, r.y + 24)
+    c.text(r.x, r.b, MEETING_AT + " " + MEETING, skin.words, 18, skin.fg)
+
+
+TILES = {"cpu": cpu_tile, "ram": ram_tile, "net": net_tile, "disk": disk_tile, "gpu": gpu_tile,
+         "claude": claude_tile, "clock": clock_tile}
 
 
 # ---- full pages ----
 
 def home(c, skin, s, ui):
     for key, r in skin.home_tiles().items():
-        inner = skin.tile(c, r, TITLES[key] if r.w > 170 else SHORT[key], key, ui.pressed == key)
+        inner = skin.tile(c, r, TITLES[key] if r.w > 170 else SHORT[key], key, ui.pressed == key,
+                          sample=key == "claude")
         TILES[key](c, skin, inner, s)
         ui.target(key, r, "open")
 
@@ -267,10 +297,10 @@ def disk(c, skin, s, ui):
 def claude(c, skin, s, ui):
     """Mock-up. No provider yet, so the numbers are fixed and tagged."""
     r = skin.tile(c, skin.page_rect(), "CLAUDE CODE", "claude", sample=True)
-    number(c, skin, r.x, r.y + 64, "62", "%", 80)
+    number(c, skin, r.x, r.y + 64, str(CLAUDE_USED), "%", 80)
     c.text(r.r, r.y + 34, "of this window", skin.words, 20, skin.fg, "rs")
     c.text(r.r, r.y + 62, "resets 16:00", skin.words, 20, skin.dim, "rs")
-    skin.bar(c, Rect(r.x, r.y + 80, r.w, 26), 0.62, skin.s["claude"])
+    skin.bar(c, Rect(r.x, r.y + 80, r.w, 26), CLAUDE_USED / 100, skin.s["claude"])
     for i, (label, value) in enumerate((("Today", "4.2M tokens"), ("This week", "31M tokens"))):
         y = r.y + 142 + i * 30
         c.text(r.x, y, label, skin.words, 22, skin.dim)
@@ -298,8 +328,8 @@ def clock(c, skin, s, ui):
            skin.words, 24, skin.dim, "ms")
     y = r.b - 66
     c.rect((r.x, y - 10, r.w, 2), skin.track)
-    c.text(r.x, y + 24, "14:30", skin.words, 24, skin.fg)
-    c.text(r.x + 82, y + 24, "Design review", skin.words, 22, skin.fg)
+    c.text(r.x, y + 24, MEETING_AT, skin.words, 24, skin.fg)
+    c.text(r.x + 82, y + 24, MEETING, skin.words, 22, skin.fg)
     c.text(r.x + 82, y + 52, "in 25 min", skin.words, 20, skin.dim)
     skin.sample_tag(c, r.r, y + 32)
 

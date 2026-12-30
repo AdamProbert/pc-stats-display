@@ -276,6 +276,8 @@ class Blueprint(Skin):
     numbers, words = "space", "plex-mono"
     bg, fg, dim, track = "#163A5F", "#FFFFFF", "#A9C1D9", "#28517A"
     line, deep, inset = "#8FD3FF", "#0B1F36", "#112F50"
+    grid, edge = "#1D4168", "#4D83AF"
+    title_y = 16
     warn, hot = "#FFD23F", "#D9480F"
     s = {"cpu": "#8FD3FF", "cpu_e": "#FFD23F", "ram": "#8FD3FF", "down": "#7FE0B0",
          "up": "#FF8552", "disk": "#FFD23F", "gpu": "#7FE0B0", "vram": "#8FD3FF",
@@ -284,9 +286,9 @@ class Blueprint(Skin):
     def ground(self, c, page):
         c.rect((0, 0, WIDTH, HEIGHT), self.bg)
         for k in range(0, WIDTH, 24):
-            c.rect((k, 0, 1, HEIGHT), "#1D4168")
+            c.rect((k, 0, 1, HEIGHT), self.grid)
         for k in range(0, HEIGHT, 24):
-            c.rect((0, k, WIDTH, 1), "#1D4168")
+            c.rect((0, k, WIDTH, 1), self.grid)
 
     def home_tiles(self):
         return {"cpu": Rect(8, 8, 464, 118), "ram": Rect(8, 134, 149, 118),
@@ -296,7 +298,7 @@ class Blueprint(Skin):
         return Rect(8, 8, WIDTH - 16, 244)
 
     def tile(self, c, r, title, key=None, pressed=False, sample=False):
-        c.rect(r, "#4D83AF")
+        c.rect(r, self.edge)
         c.rect(r.inset(1), self.track if pressed else self.inset)
         for x in (r.x - 1, r.r - 13):
             for y in (r.y - 1, r.b - 1):
@@ -305,7 +307,7 @@ class Blueprint(Skin):
             for y in (r.y - 1, r.b - 13):
                 c.rect((x, y, 2, 14), self.line)
         if title:
-            c.text(r.x + 10, r.y + 16, title, self.words, 17, self.line, "lm")
+            c.text(r.x + 10, r.y + self.title_y, title, self.words, 17, self.line, "lm")
         if sample:
             self.sample_tag(c, r.r - 10, r.y + 7)
         top = 28 if title else 8
@@ -325,6 +327,49 @@ class Blueprint(Skin):
                    self.deep if on else self.fg, "mm")
 
 
+class GreenBlueprint(Blueprint):
+    """Blueprint in green with no nav bar. The main page has a tile for
+    everything, and a tap anywhere on a page goes back to it."""
+    name, label = "blueprint-green", "Blueprint green"
+    nav = ()
+    bg, dim, track = "#14452F", "#A9D6BD", "#25583F"
+    line, deep, inset = "#8FF0B8", "#08200F", "#0D3222"
+    grid, edge = "#1B4F38", "#43916A"
+    title_y = 14            # shorter tiles, so keep clear of the numbers
+    s = {"cpu": "#8FF0B8", "cpu_e": "#FFD23F", "ram": "#8FF0B8", "down": "#8FF0B8",
+         "up": "#FFB05C", "disk": "#FFD23F", "gpu": "#8FF0B8", "vram": "#FFD23F",
+         "temp": "#FFB05C", "claude": "#FFB05C", "clock": "#FFFFFF"}
+
+    def home_tiles(self):
+        return {"cpu": Rect(8, 8, 264, 104), "gpu": Rect(280, 8, 192, 104),
+                "ram": Rect(8, 120, 149, 104), "net": Rect(165, 120, 150, 104),
+                "disk": Rect(323, 120, 149, 104),
+                "claude": Rect(8, 232, 200, 80), "clock": Rect(216, 232, 256, 80)}
+
+    def page_rect(self):
+        return Rect(8, 8, WIDTH - 16, HEIGHT - 16)
+
+    def nav_rects(self):
+        return {}
+
+    def held_at(self, page):
+        """In the title row, so it covers no reading."""
+        return (196 if page == "home" else 280), 10
+
+    def sample_tag(self, c, x, y):
+        # in a page's title row the corner belongs to the close mark
+        super().sample_tag(c, x - 34 if y < 30 else x, y)
+
+    def close_rect(self):
+        return Rect(0, 0, WIDTH, HEIGHT)
+
+    def draw_close(self, c, pressed):
+        x, y = WIDTH - 28, 25
+        for sx in (1, -1):
+            c.poly([(x - 8 * sx, y - 6), (x - 6 * sx, y - 8), (x + 8 * sx, y + 6),
+                    (x + 6 * sx, y + 8)], self.fg if pressed else self.line)
+
+
 def set_pages(pages):
     """Limits the nav keys to these pages, in this order."""
     for s in SKINS.values():
@@ -333,4 +378,4 @@ def set_pages(pages):
 
 
 SKINS = {s.name: s for s in (Handheld(True), Handheld(False), Comic(True),
-                             Comic(False), Blueprint())}
+                             Comic(False), Blueprint(), GreenBlueprint())}

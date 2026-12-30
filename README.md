@@ -2,15 +2,15 @@
 
 A small touchscreen that hangs under my monitor and shows what the PC is doing. The screen comes from an old Anycubic i3 Mega 3D printer and connects over USB.
 
-![The five looks](docs/ui/options-1x.png)
+![The dashboard](docs/ui/blueprint-green/home.png)
 
 ## Where it's at
 
 | Part | State |
 |---|---|
 | App, in a preview window | Works with real numbers from this PC |
-| Look | Handheld dark, the other 4 are still there to switch to |
-| Claude and next meeting pages | Mock-ups, the numbers are made up and tagged SAMPLE |
+| Look | Blueprint green, the [other 5](docs/ui/options-1x.png) are still there to switch to |
+| Claude and next meeting | Mock-ups, the numbers are made up and tagged SAMPLE |
 | Display firmware | Flashed, version 0.4.0 |
 | Running on the real display | Works, including touch. You have to start the app yourself for now |
 | Mount | Being designed |
@@ -33,7 +33,7 @@ Mouse clicks are touches.
 
 | Do this | What happens |
 |---|---|
-| Click a key or a tile | Opens that page |
+| Click a tile | Opens its details, click anywhere to go back |
 | Drag sideways | Next or previous page |
 | Hold for a moment | Freezes the numbers, hold again to let go |
 | S | Next look |
@@ -62,7 +62,7 @@ To add a number, write a provider, add it to `from_config` in `providers/__init_
 
 ## How fast is it?
 
-On the real display a full page takes 200 to 320 ms to appear in Handheld dark (90 ms for the idle screen). The once-a-second update of the main page took 27 to 92 ms over 10 updates. The simulator uses the upstream author's 173 KB/s and comes out about a quarter too fast for full pages.
+On the real display a full page takes 200 to 320 ms to appear in Handheld dark (90 ms for the idle screen). I haven't measured Blueprint green yet, the simulator says 250 ms for the main page. The once-a-second update of the main page took 27 to 92 ms over 10 updates. The simulator uses the upstream author's 173 KB/s and comes out about a quarter too fast for full pages.
 
 ```powershell
 $env:PYTHONPATH = 'src'; .venv\Scripts\python -m pcstats.shots docs/ui

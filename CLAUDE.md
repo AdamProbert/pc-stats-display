@@ -29,7 +29,7 @@ The last one draws every page in every look into `docs/ui` and prints the size a
 ## How the app fits together
 
 - Providers (`src/pcstats/providers`) each run in their own thread and write to the store. Old readings go blank, the graph history stays. A provider must never block the drawing.
-- A skin (`ui/skins.py`) owns the colours, fonts, navigation and rectangles. Pages (`ui/pages.py`) only fill those in, so a page change affects all 5 looks. The one in use is `handheld-dark`.
+- A skin (`ui/skins.py`) owns the colours, fonts, navigation and rectangles. Pages (`ui/pages.py`) only fill those in, so a page change affects all 6 looks. The one in use is `blueprint-green`: no nav bar, every metric has a tile on the main page, and a tap anywhere on a page goes back.
 - `transport.py` sends only the areas that changed. It also has the simulator, which works on 173 KB/s and 0.2 ms per round trip.
 - Images are sent as runs of colour along each row. Flat areas and horizontal lines are cheap. Gradients, dithering and vertical detail are slow.
 
@@ -39,7 +39,7 @@ The last one draws every page in every look into `docs/ui` and prints the size a
 - Touch positions come from `calibration.json`, made by running the app with `--calibrate`. The numbers are for this one display.
 - `src/pcstats/mel007` is copied from upstream and a test compares it with the original. Don't edit it.
 - `vendor/` and `resources/downloads/` aren't in git. Upstream is pinned to a commit in `flash/common.ps1`.
-- The Claude and next meeting pages show made-up numbers and have to keep their SAMPLE tag until they're connected to something real.
+- The Claude and next meeting pages and tiles show made-up numbers and have to keep their SAMPLE tag until they're connected to something real.
 - The simulator is about a quarter too fast for full pages compared with the real display. The measured numbers are in the README.
 
 ## Working here

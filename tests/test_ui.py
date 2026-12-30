@@ -60,16 +60,39 @@ def test_handheld_main_page_shows_the_gpu_and_opens_it():
     assert ui.page == "gpu"
 
 
+def test_green_dashboard_opens_everything_and_a_tap_anywhere_goes_back():
+    skin = "blueprint-green"
+    ui = ui_for(skin)
+    names = [t[0] for t in ui.targets]
+    assert sorted(names) == sorted(["cpu", "gpu", "ram", "net", "disk", "claude", "clock"])
+    for name in names:
+        for x, y in ((3, 3), (240, 160), (476, 316)):
+            ui = ui_for(skin)
+            tap(ui, *centre(ui, name))
+            assert ui.page == name
+            tap(ui, x, y)
+            assert ui.page == "home"
+
+
+def test_green_tiles_fill_the_screen_without_overlapping():
+    rects = list(SKINS["blueprint-green"].home_tiles().values())
+    for i, a in enumerate(rects):
+        assert a.x >= 0 and a.y >= 0 and a.r <= 480 and a.b <= 320
+        for b in rects[i + 1:]:
+            assert a.r <= b.x or b.r <= a.x or a.b <= b.y or b.b <= a.y
+
+
 @pytest.mark.parametrize("skin", SKINS)
 @pytest.mark.parametrize("page", PAGES)
 def test_pages_draw_without_any_readings(skin, page):
     Ui(SKINS[skin], page).render(Snapshot({}, {}))
 
 
-def test_held_badge_covers_no_reading():
-    """Handheld puts it in the title row, above where any number starts."""
+@pytest.mark.parametrize("skin", ["handheld-dark", "blueprint-green"])
+def test_held_badge_covers_no_reading(skin):
+    """It goes in the title row, above where any number starts."""
     for page in ORDER:
-        ui = ui_for(page=page)
+        ui = ui_for(skin, page)
         before = np.asarray(ui.render(sample()).img)
         ui.frozen = sample()
         ys, xs = np.nonzero((np.asarray(ui.render(sample()).img) != before).any(axis=2))

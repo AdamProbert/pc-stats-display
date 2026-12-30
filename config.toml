@@ -1,7 +1,8 @@
 # Settings for the stats display. Anything left out uses its default.
 
-# handheld-dark, handheld-light, comic-ink, comic-paper or blueprint
-skin = "handheld-dark"
+# handheld-dark, handheld-light, comic-ink, comic-paper, blueprint or
+# blueprint-green
+skin = "blueprint-green"
 
 # Pages in swipe order, from home, gpu, claude and clock
 pages = ["home", "gpu", "claude", "clock"]

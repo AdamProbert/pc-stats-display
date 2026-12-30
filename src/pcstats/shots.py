@@ -36,7 +36,8 @@ def sheet(images, cols, scale=1, gap=16, bg="#808080"):
 
 OPTIONS = (("option-a-handheld", ("handheld-dark", "handheld-light")),
            ("option-b-comic", ("comic-ink", "comic-paper")),
-           ("option-c-blueprint", ("blueprint",)))
+           ("option-c-blueprint", ("blueprint",)),
+           ("option-d-blueprint-green", ("blueprint-green",)))
 
 
 def option_sheet(skins):

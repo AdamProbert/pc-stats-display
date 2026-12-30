@@ -9,7 +9,7 @@ from .ui.skins import SKINS
 
 @dataclass
 class Config:
-    skin: str = "handheld-dark"
+    skin: str = "blueprint-green"
     pages: list = field(default_factory=lambda: list(ORDER))
     refresh_s: float = 1.0          # how often the numbers on screen change
     port: str = "auto"              # COMx, or auto to find the display by USB ID
