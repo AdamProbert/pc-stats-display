@@ -200,6 +200,43 @@ def test_claude_login_is_checked_and_never_in_errors(tmp_path, monkeypatch):
             assert "bc" not in str(e.value)
 
 
+def test_claude_renews_an_expired_login_but_not_all_the_time(tmp_path, monkeypatch):
+    from pcstats.providers import claude
+    monkeypatch.setattr(claude, "LOGIN", tmp_path / "login.json")
+    monkeypatch.setattr(claude, "fetch", lambda: claude.token() and {"five_hour": None, "seven_day": None})
+    runs = []
+
+    def login(seconds):
+        claude.LOGIN.write_text(json.dumps({"claudeAiOauth": {
+            "accessToken": "abc", "expiresAt": (time.time() + seconds) * 1000}}))
+
+    login(999)
+    monkeypatch.setattr(claude, "renew", lambda: runs.append(1))
+    p = claude.Claude()
+    p.read()
+    assert not runs                     # still fine, so left alone
+    login(-999)
+    for _ in range(3):                  # renewing doesn't help, so it isn't repeated
+        with pytest.raises(LookupError, match="expired"):
+            p.read()
+    assert len(runs) == 1
+    monkeypatch.setattr(claude, "renew", lambda: login(999))
+    monkeypatch.setattr(claude, "RENEW_EVERY_S", 0)
+    assert p.read()["session"] is None
+
+
+def test_claude_is_run_without_another_login(monkeypatch):
+    from pcstats.providers import claude
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    monkeypatch.setenv("CLAUDECODE", "1")
+    monkeypatch.setattr(claude.shutil, "which", lambda *a, **k: "claude")
+    seen = {}
+    monkeypatch.setattr(claude.subprocess, "run", lambda command, **k: seen.update(k))
+    claude.renew()
+    assert "PATH" in {k.upper() for k in seen["env"]}
+    assert not [k for k in seen["env"] if k.upper().startswith(("CLAUDE", "ANTHROPIC"))]
+
+
 def test_claude_login_does_not_follow_a_redirect(tmp_path, monkeypatch):
     from pcstats.providers import claude
     seen = []

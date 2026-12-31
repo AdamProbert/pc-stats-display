@@ -1,11 +1,17 @@
 """Claude session and week usage, as shown by /usage in Claude Code.
 
-Uses the login Claude Code keeps on this PC. It's only read, never written,
-renewed or logged, and only sent to api.anthropic.com. The address isn't a
-documented one, so it may change. Off unless claude_usage is on in config.toml.
+Uses the login Claude Code keeps on this PC. It's only read, never written or
+logged, and only sent to api.anthropic.com. When it has expired, Claude Code is
+run once to renew it: the desktop app keeps a login of its own and leaves this
+one alone. The address isn't a documented one, so it may change. Off unless
+claude_usage is on in config.toml.
 """
 import datetime as dt
 import json
+import logging
+import os
+import shutil
+import subprocess
 import time
 import urllib.error
 import urllib.request
@@ -13,8 +19,17 @@ from pathlib import Path
 
 from .base import Provider
 
+log = logging.getLogger(__name__)
+
 URL = "https://api.anthropic.com/api/oauth/usage"
 LOGIN = Path.home() / ".claude" / ".credentials.json"
+# The smallest request there is. Only a request renews the login, "auth status" doesn't.
+ASK = ["-p", "hi", "--model", "haiku", "--safe-mode", "--tools", "", "--no-session-persistence"]
+RENEW_EVERY_S = 3600        # each try uses a little of the allowance
+
+
+class Expired(LookupError):
+    pass
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -30,9 +45,24 @@ def token():
     if not value or not value.isprintable():    # http.client quotes bad headers in its errors
         raise LookupError("no Claude login here")
     if float(login.get("expiresAt") or 0) / 1000 < time.time():
-        # renewing it here could sign Claude Code out
-        raise LookupError("login expired, open Claude")
+        raise Expired("login expired")
     return value
+
+
+def renew():
+    """Has Claude Code renew its login. Doing that ourselves could sign it out."""
+    program = shutil.which("claude") or shutil.which("claude", path=Path.home() / ".local" / "bin")
+    if not program:
+        raise LookupError("login expired, no Claude Code")
+    # Started from a Claude session or with an API key set, it would use that login instead.
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("CLAUDE", "ANTHROPIC"))}
+    try:
+        subprocess.run([program, *ASK], env=env, cwd=Path.home(), timeout=120,
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.TimeoutExpired) as e:
+        log.warning("running Claude Code failed: %s", type(e).__name__)
 
 
 def fetch():
@@ -65,5 +95,24 @@ def parse(answer):
 class Claude(Provider):
     name, interval = "claude", 600.0
 
+    def __init__(self):
+        self._renewed = None
+
     def read(self):
+        try:
+            token()
+        except Expired:
+            self._renew()
         return parse(fetch())
+
+    def _renew(self):
+        now = time.monotonic()
+        if self._renewed is not None and now - self._renewed < RENEW_EVERY_S:
+            return
+        self._renewed = now
+        renew()
+        try:
+            token()     # the exit code says nothing about the login
+        except Expired:
+            raise LookupError("login expired, run claude") from None
+        log.info("Claude Code renewed its login")
