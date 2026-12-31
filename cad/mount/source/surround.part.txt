@@ -1,0 +1,41 @@
+partdown 3
+// Raised block with three snug holes. It sits on the case inside the panel's opening and stops the caps wobbling.
+// Drawn from the front like the panel: +X right, +Y up.
+part "Button block" {
+  use front = part("front.part")
+  use panel = part("panel.part")
+  material "PLA"
+  color "#1479ff"
+  made by print(walls: 4, infill: 100)
+  or made by print(walls: 4, infill: 100), material "PETG"
+  // why: the caps' sides start 1.5 above the case and end at 4.8, so this holds 1.5 of them and leaves the caps standing out
+  param tall = 3 mm in 2.4..4.2 mm "Height above the case"
+  // why: the caps are 9.91, and printed holes come out slightly small
+  param cap_hole = 10.3 mm in 10.1..10.6 mm "Holes for the caps"
+  param fit = 0.15 mm in 0.05..0.4 mm "Gap to the panel, all round"
+  // why: the panel sits on this lip, so its screws hold the block down
+  param lip_w = 1.2 mm in 0.8..1.3 mm "Lip width, outside the block"
+  let l = panel.bay_l + fit
+  let r = panel.bay_r - fit
+  let h = panel.bay_h - fit
+  let at = [[panel.bx, front.button_gap], [panel.bx, 0 mm], [panel.bx, -front.button_gap]]
+  sketch plan on place(origin: [0, 0, front.z_front], z: [0, 0, -1], x: [-1, 0, 0]) {
+    block = polygon([[l + 3 mm, -h], [r - 2 mm, -h], [r, -h + 2 mm], [r, h - 3 mm], [r - 3 mm, h], [l + 2 mm, h], [l, h - 2 mm], [l, -h + 3 mm]], corner: 0.6 mm)
+    holes = repeat(rect(cap_hole, cap_hole, corner: 0.6 mm), at: at)
+    outline = block - holes
+  }
+  block = extrude(plan, tall)
+  let ll = l - lip_w
+  let lr = r + lip_w
+  let lh = h + lip_w
+  let lk = 0.586 * lip_w
+  sketch lip_plan on place(origin: [0, 0, front.z_front], z: [0, 0, -1], x: [-1, 0, 0]) {
+    lip_shape = polygon([[ll + 3 mm + lk, -lh], [lr - 2 mm - lk, -lh], [lr, -lh + 2 mm + lk], [lr, lh - 3 mm - lk], [lr - 3 mm - lk, lh], [ll + 2 mm + lk, lh], [ll, lh - 2 mm - lk], [ll, -lh + 3 mm + lk]], corner: 0.6 mm)
+    lip_holes = repeat(rect(cap_hole, cap_hole, corner: 0.6 mm), at: at)
+    lip_outline = lip_shape - lip_holes
+  }
+  lip = extrude(lip_plan, panel.step_d)
+  soft = chamfer(edges(block.end, block.sides, convex), 0.4 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(block.start, at: [0, 0])
+}

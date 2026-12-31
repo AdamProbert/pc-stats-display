@@ -1,0 +1,60 @@
+partdown 3
+// Same axes as the board. The two windows hang on the clips' hooks.
+part "Back cover" {
+  use board = part("board.part")
+  use front = part("front.part")
+  material "PLA"
+  color "#d6c7a6"
+  made by print(walls: 3, infill: 30)
+  or made by print(walls: 3, infill: 30), material "PETG"
+
+  param fit = 0.25 mm in 0.1..0.5 mm "Gap round the cover"
+  param snap = 0.7 mm in 0.4..1 mm "Snap bump size"
+  // why: not evenly placed, so the hooks clear the tall J1 socket
+  param clip_right = 30 mm in 29..30.4 mm "Clip near the buttons, from the board's middle"
+  param clip_left = 32 mm in 30..34 mm "Other clip, from the board's middle"
+  param clip_w = 24 mm in 16..25 mm "Clip width"
+  // why: the hook needs 4.8 to pass through
+  param window_h = 6 mm in 5.8..7 mm "Hook window height"
+  param hang_y = 55 mm in 53..56 mm "Top of the windows, from the board's bottom"
+  // why: this height clears the USB plug on one side and the tall parts of the board on the other
+  param hook_gap = 19 mm in 18.5..19.5 mm "Second hook below the first"
+  let bx = formula(v, is: board.pcb_w / 2 - v)
+  let by = formula(v, is: v - board.pcb_h / 2)
+  let w = front.in_w - 2 * fit
+  let h = front.in_h - 2 * fit
+  let z_out = front.z_back
+  let mid = front.mid_x
+
+  // The cover
+  sketch lid_plan on xy(front.z_lid) { lid = rect(w, h, center: [mid, 0], corner: 0.8 mm) }
+  lid = extrude(lid_plan, front.lid_t)
+  // Four hollow posts press the board onto the front's posts
+  sketch post_plan on xy(front.z_lid + 0.5 mm) { posts = repeat(circle(d: 5.8 mm) - circle(d: 3.2 mm), at: front.hole_grid) }
+  posts = extrude(post_plan, front.room + 0.4 mm, down: true)
+  // Ribs behind the board's bare edges, so it doesn't dip when the screen is pressed
+  sketch rib_plan on xy(front.z_lid + 0.5 mm) { ribs = repeat(rect(17 mm, 2 mm), at: [[bx(37 mm), by(1.2 mm)], [bx(69 mm), by(1.2 mm)], [bx(37 mm), by(59.8 mm)], [bx(69 mm), by(59.8 mm)]]) }
+  ribs = extrude(rib_plan, front.room + 0.3 mm, down: true)
+  // Windows for the clip hooks
+  sketch window_plan on xy(z_out) { windows = repeat(rect(clip_w + 0.8 mm, window_h, center: [0, by(hang_y) - window_h / 2]), at: [[-clip_right, 0], [clip_left, 0], [-clip_right, -hook_gap], [clip_left, -hook_gap]]) }
+  windows = cut(window_plan, depth: front.lid_t + 0.2 mm)
+  // Air slots between the clips
+  sketch vent_plan on xy(z_out) {
+    high = repeat(slot(from: [0, by(42 mm)], to: [0, by(54 mm)], width: 2.4 mm), at: row(from: [-12 mm, 0], to: [14 mm, 0], count: 6))
+    low = repeat(slot(from: [0, by(8 mm)], to: [0, by(20 mm)], width: 2.4 mm), at: row(from: [-12 mm, 0], to: [14 mm, 0], count: 6))
+  }
+  vents = cut(vent_plan, depth: front.lid_t + 0.2 mm)
+  // Bumps that snap into the front's grooves
+  sketch bump_plan on xy(front.z_lid + 0.1 mm) {
+    top = repeat(rect(12 mm, 2 * snap, center: [0, h / 2]), at: front.top_snaps)
+    low = repeat(rect(12 mm, 2 * snap, center: [0, -h / 2]), at: front.low_snaps)
+  }
+  bumps = extrude(bump_plan, 1.1 mm)
+  bump_ramps = chamfer(edges(bumps.start, bumps.sides, convex), 0.5 mm)
+  // Notch for a screwdriver to lift the cover off
+  sketch pry_plan on xy(z_out) { pry = rect(10 mm, 3 mm, center: [mid, -h / 2]) }
+  pry = cut(pry_plan, depth: 1.4 mm)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(lid.top, at: [0, 0])
+}

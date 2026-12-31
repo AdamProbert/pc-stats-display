@@ -9,9 +9,9 @@ part "Screen board (yours)" {
   param pcb_h = 61 mm in 55..70 mm "Board height"
   // rough: thickness not measured, 1.6 is the usual board
   param pcb_t = 1.6 mm in 1..2 mm "Board thickness (guess)"
-  param hole_x = 3 mm in 2..5 mm "Hole centres from the ends"
-  param hole_y = 10.5 mm in 8..13 mm "Hole centres from top and bottom"
-  param hole_d = 3 mm in 2.5..3.5 mm "Mounting holes"
+  param hole_x = 3.455 mm in 2..5 mm "Hole centres from the ends"
+  param hole_y = 11 mm in 8..13 mm "Hole centres from top and bottom"
+  param hole_d = 3.1 mm in 2.5..3.5 mm "Mounting holes"
   param panel_w = 84.7 mm in 80..90 mm "Screen panel width"
   param panel_h = 55.18 mm in 50..60 mm "Screen panel height"
   param panel_up = 4.5 mm in 3..6 mm "Glass above the board"
@@ -23,6 +23,8 @@ part "Screen board (yours)" {
   param usb_y = 20 mm in 15..25 mm "USB centre from the bottom"
   // rough: hard to measure, 3.3 is the user's best reading
   param usb_z = 3.3 mm in 2..5 mm "USB centre behind the board's front (guess)"
+  param j4_front = 1 mm in 0..3 mm "J4 solder in front of the board"
+  param j4_back = 3.5 mm in 0..8 mm "J4 wires behind the board"
   param back_z = 7.5 mm in 6..9 mm "Tallest part behind the board's front"
 
   let bx = formula(v, is: pcb_w / 2 - v)
@@ -49,6 +51,14 @@ part "Screen board (yours)" {
   sketch lit_plan on panel.end { lit = rect(lit_w, lit_h, center: [lit_cx, -panel_cy]) }
   lit = cut(lit_plan, depth: 0.05 mm)
   color lit.floor "#3f7fb0"
+  // Solder and wires on the J4 holes
+  // rough: place read from a photo, about 1 mm either way
+  sketch j4_plan on xy { joints = rect(3 mm, 12.2 mm, center: [bx(7.6 mm), by(29.6 mm)]) }
+  j4_solder = extrude(j4_plan, j4_front, down: true)
+  color j4_solder.end "#c8ccd0"
+  sketch j4_wire_plan on xy(pcb_t) { wires = rect(3 mm, 12.2 mm, center: [bx(7.6 mm), by(29.6 mm)]) }
+  j4_wires = extrude(j4_wire_plan, j4_back)
+  color j4_wires.end "#b5522b"
   // USB socket, printer socket, ribbon socket, buzzer and chip
   sketch usb_plan on xy(pcb_t) { shell = rect(9.8 mm, 7.7 mm, center: [bx(101.9 mm), by(usb_y)]) }
   usb_socket = extrude(usb_plan, 3.8 mm)

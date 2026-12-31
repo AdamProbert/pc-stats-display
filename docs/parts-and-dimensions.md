@@ -44,24 +44,34 @@ Directions are for the board in landscape, seen from the front, with the USB por
 |---|---|
 | PCB width x height | 107.54 x 61 mm |
 | Total thickness | about 12 mm, top of the glass to the tallest part on the back |
-| Hole diameter | 3 mm |
-| Hole centres | 3 mm from the left and right edges, 10.5 mm from the top and bottom |
-| Hole positions (X, Y) | (3, 10.5), (3, 50.5), (104.54, 10.5), (104.54, 50.5) |
-| Hole spacing | 101.54 x 40 mm |
+| Hole diameter | 3 mm (the edge readings below work out at 3.1) |
+| Hole edges, short way | 35.9 mm inside to inside, 42.1 mm outside to outside |
+| Hole edges, long way | 97.75 mm inside to inside, 103.35 mm outside to outside (103.75 the first time) |
+| J4 solder and wires | Solder stands 1 mm in front of the PCB, the wires need 3.5 mm behind it |
+| J1 port | about 6 mm off the back of the PCB. The cable stays plugged in for the push buttons |
 | Top of the glass above the PCB | about 4.5 mm |
 | USB port | Right side, centre at Y = 20 mm, in a recess about 3 mm deep |
 | USB port depth | about 3.3 mm behind the front of the PCB (a rough reading, leave plenty of clearance) |
 | Screen panel | 84.7 x 55.18 mm |
-| Lit area, gap to the panel edges | 2 mm left, top and bottom, 8 mm right |
+| Lit area, gap to the panel edges | 2 mm left, top and bottom, 6.5 mm right (8 mm on the first bezel hid the black border) |
+| Touch ribbon | Sticks out 1.5 mm past the right edge of the glass |
 | USB plug | Straight, plastic body 23.75 mm long, 11.25 mm at its widest and 7 mm high, then about 10 mm of cable that can't bend |
+| USB cable | 7.05 mm at its thickest. It can start to bend 11 mm after the plug, 34 mm from the port |
+| J1 plug | Sticks out 3.5 mm from the port, still inside the board's edge. Allow 3 mm past the edge for the wires |
+| Push buttons, from Pimoroni PIM248 | Body 12 x 12 mm, 3 mm high, 3.95 mm with the 4 rubber tips. 8.7 mm from the bottom to the top of the cap. Legs 4.1 mm |
+| Mini-USB solder plug | 14 x 7 x 4 mm, from the listing |
+| USB-C socket board | 13.9 x 12.1 mm, 1.6 mm thick. Its plate is 19.9 x 6.6 mm. From the listing, the screw spacing of about 16.5 mm is read off its picture |
+| Button caps | Square 9.91 mm. Round 11.43 mm with a 12.88 mm rim |
 | Corners | Top right is rounded, the others are close to square |
 
 **Worked out from those**
 
 | Item | Value | How |
 |---|---|---|
+| Hole spacing | 100.63 x 39 mm | About halfway between the inside and outside readings. The long way comes out between 100.55 and 100.75 depending on which outside reading is right, the pegs have enough play for either. The first test print used 101.54 x 40 and was about 1 mm too wide both ways |
+| Hole positions (X, Y) | (3.46, 11), (3.46, 50), (104.09, 11), (104.09, 50) | The spacing, centred on the PCB |
 | Depth behind the front of the PCB | about 7.5 mm | 12 - 4.5 |
-| Lit area | about 74.7 x 51.2 mm | Panel size minus the gaps |
+| Lit area | about 76.2 x 51.2 mm | Panel size minus the gaps |
 | Straight run needed for the plug and cable | about 33.7 mm | 23.7 + 10 |
 | Plug and cable past the PCB's right edge | allow 34 mm | The port reaches almost to the PCB's outer edge, so the recess doesn't hide any of the plug |
 
@@ -73,11 +83,13 @@ I used the 4 holes to correct the perspective in all 3 photos. The board corners
 
 | Item | Estimate |
 |---|---|
-| Screen panel position | about X 11.6 to 96.3, Y 2.8 to 58. The front photos and 4 small holes on the back that line up with the panel's corners agree to about 1 mm |
+| Screen panel position | about X 11.6 to 96.3, Y 2.8 to 58. The front photos and 4 small holes on the back that line up with the panel's corners agree to about 1 mm. The first test print backs this up, see below |
 | Recess on the right edge | about Y 16 to 46 |
 | J1 connector | about Y 30 to 44, in the same recess as the USB port |
 | Top right corner radius | about 7 to 8 mm |
 | J4 holes | about X 7.6, Y 24.5 to 34.7. The pitch is about 2.55 mm, so a standard 2.54 mm header should fit |
+
+On the first test print the gaps round the panel were 1.7 mm top, 1.8 mm bottom and 1.68 mm right, they should all be 1.5 mm. The left one was 1.4 mm. That puts the panel within about 0.2 mm of the estimate. The print was bowed at the time, so check it again on the next one.
 
 The 85 x 55.5 mm in the brief is the screen panel, the PCB is bigger.
 
@@ -112,7 +124,7 @@ On the J1 cable the red wire goes to RST. 5V is the teal one and VSS (ground) is
 **What this means for the mount**
 
 - The panel almost fills the PCB's height, with only about 6 mm to spare in total. The 4 mounting holes are clear of it, so I'd hold the board by those.
-- The J1 cable isn't needed once the display runs over USB. Unplugging it frees up the recess.
+- The J1 cable stays plugged in for the push buttons, see [buttons.md](buttons.md).
 - The plug and cable add about 34 mm on the USB side. A right-angle Mini-USB adapter would shorten that, the direction it turns would need checking first.
 
 ## Monitors
@@ -140,7 +152,9 @@ The mount goes under the VG32V. Its 1800R curve is about 0.5 mm deep across an 8
 |---|---|
 | Bezel height | 21 mm |
 | Bezel depth, front lip to the screen | 3 mm |
-| Thickness | about 28.5 mm, the same from the bottom edge to 60 mm up |
+| Thickness | about 29.2 mm. The printed gauge wedges at 29 and fits at 29.5 (calipers said 28.5). The same from the bottom edge to 60 mm up |
+| Bottom edge | Nothing sticks out |
+| Test clip | 31.5 mm opening, holds very well with the wedge at its thickest (about 4 mm). The nose hooks the lip and clears the screen |
 | Room down to the desk | Enough |
 | Where a clip can hold | Only the front lip can be felt, so tape or Velcro is fine if it stays hidden |
 

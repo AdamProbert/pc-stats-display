@@ -20,11 +20,11 @@ This is what's on the screen, drawn straight from the app:
 | Running on the real display | Works, including touch |
 | Physical buttons | Soldered and all 3 tested, see [docs/buttons.md](docs/buttons.md). Button 1 turns the monitors off or switches them to the Mac, button 2 starts a Claude voice chat |
 | Starting with Windows | Works once you turn it on, see below |
-| Case and mount | Printed, it hangs under the monitor |
+| Case and mount | Printed, it hangs under the monitor. The files are in [cad/mount](cad/mount/README.md) |
 
 ## The build
 
-The case and the 2 clips are 3D printed. The clips hook over the front edge of the monitor, an orange screw at the back tightens them.
+The case and the 2 clips are 3D printed. The clips hook over the front edge of the monitor, an orange screw at the back tightens them. [cad/mount](cad/mount/README.md) has the print files and how it goes together.
 
 ![One of the clips from the side, with the screw at the back of the monitor](docs/photos/build/clip.jpg)
 
@@ -155,6 +155,7 @@ Each source of numbers (a provider) runs in its own thread and puts its latest r
 | `src/pcstats/transport.py` | Sends changes, and a simulator about as slow as the real link |
 | `src/pcstats/mel007` | 3 files copied from upstream |
 | `flash` | Scripts for [flashing the display](docs/flashing.md) |
+| `cad` | The [case and mount](cad/mount/README.md), and the [test prints](cad/fit-check/README.md) before them |
 | `docs` | [Research, parts and dimensions](docs/README.md) |
 
 To add a number, write a provider, add it to `from_config` in `providers/__init__.py`, then draw it in `ui/pages.py`.

@@ -1,0 +1,40 @@
+partdown 3
+// Reference only, not printed. Three 12 mm push switches with square caps, in the board's axes.
+part "Buttons (yours)" {
+  use board = part("board.part")
+  use front = part("front.part")
+  material "ABS"
+  color "#24272c"
+  bought
+  param body_w = 12 mm in 11..13 mm "Switch body, square"
+  param plastic_h = 3 mm in 2.5..4.5 mm "Body height, plastic only"
+  param tip_h = 3.95 mm in 3..5 mm "Body height with the rubber tips"
+  param total_h = 8.7 mm in 7..14 mm "Bottom of the body to the top of the cap"
+  param cap_w = 9.91 mm in 8..12 mm "Square cap"
+  param leg_l = 4.1 mm in 2..6 mm "Legs below the body"
+  let z_under = front.z_ledge + tip_h
+  sketch body_plan on xy(z_under) { bodies = repeat(rect(body_w, body_w), at: front.button_at) }
+  bodies = extrude(body_plan, plastic_h, down: true)
+  // rough: the tips' places are a guess, near the corners
+  sketch tip_plan on xy(z_under - plastic_h + 0.1 mm) { tips = repeat(repeat(circle(d: 1 mm), at: grid(center: [0, 0], count: [2, 2], step: [11 mm, 11 mm])), at: front.button_at) }
+  tips = extrude(tip_plan, tip_h - plastic_h + 0.1 mm, down: true)
+  let cap_z = z_under - plastic_h + 0.1 mm
+  let cap_l = total_h - plastic_h + 0.1 mm
+  sketch cap_1_plan on xy(cap_z) { cap_1 = rect(cap_w, cap_w, center: front.button_at[0], corner: 0.8 mm) }
+  cap_1 = extrude(cap_1_plan, cap_l, down: true)
+  color cap_1.end "#2f6fc4"
+  color cap_1.sides "#2f6fc4"
+  sketch cap_2_plan on xy(cap_z) { cap_2 = rect(cap_w, cap_w, center: front.button_at[1], corner: 0.8 mm) }
+  cap_2 = extrude(cap_2_plan, cap_l, down: true)
+  color cap_2.end "#c8322f"
+  color cap_2.sides "#c8322f"
+  sketch cap_3_plan on xy(cap_z) { cap_3 = rect(cap_w, cap_w, center: front.button_at[2], corner: 0.8 mm) }
+  cap_3 = extrude(cap_3_plan, cap_l, down: true)
+  color cap_3.end "#e6b422"
+  color cap_3.sides "#e6b422"
+  // rough: leg places are from a similar Omron switch
+  sketch leg_plan on xy(z_under - 1 mm) { legs = repeat(repeat(rect(1 mm, 1.1 mm), at: grid(center: [0, 0], count: [2, 2], step: [12.5 mm, 5 mm])), at: front.button_at) }
+  legs = extrude(leg_plan, leg_l + 1 mm)
+  color legs.end "#c8ccd0"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,21 +1,22 @@
 # Project resources
 
-This folder holds what we need to know before building the under-monitor stats display. The brief is in [init-prompt.txt](../init-prompt.txt). Everything here was checked on 2026-12-28.
+This folder has the research, dimensions and guides behind the under-monitor stats display. The brief is in [init-prompt.txt](../init-prompt.txt).
 
 | Doc | Contents |
 |---|---|
 | [parts-and-dimensions.md](parts-and-dimensions.md) | Parts, wiring, dimensions and the list of things to measure |
 | [software.md](software.md) | Pinned versions, downloads, firmware facts and what was tested on this PC |
+| [flashing.md](flashing.md) | How the stock firmware was replaced, step by step |
+| [buttons.md](buttons.md) | The 3 buttons, their wiring and the firmware they need |
+| [wiring.png](wiring.png) | Soldering diagram for the 3 buttons and the USB lead ([SVG](wiring.svg)) |
 
 ## Where things stand
 
-- **Phase 1 (app on the simulator)** has everything it needs. The Python packages are installed in `.venv` and the upstream code runs on Windows.
-- **Phase 2 (flashing)** has its files downloaded and checksummed. It still needs some soldering and your go-ahead.
-- **Phase 4 (mount)** has the main board dimensions. The next step is printing the fit-check parts in [cad/fit-check](../cad/fit-check/README.md).
+It's finished. The app runs on the real display, which has the open firmware with our button patch on it. The case and clips are printed and it hangs under the monitor, see [cad/mount](../cad/mount/README.md). The test prints that got us there are in [cad/fit-check](../cad/fit-check/README.md).
 
-The display is already plugged into this PC and shows up as `2011:0221`, "M7-TFT". That is the ID the firmware docs give for stock firmware. I only read what Windows reports about it, I didn't open the drive.
+## Concerns we started with
 
-## Concerns
+These are from before the build. The chip did turn out to be locked, so the stock firmware is gone. The newer board revision works fine.
 
 1. **The erase is probably unavoidable.** The one board the firmware author examined was read-protected. If yours is too, the stock firmware can't be backed up and is lost for good.
 2. **Your board is a different revision.** The firmware was only tested on a 20180321 board, yours is 20180514. The parts on the back match the docs, the panel wiring could still differ. The erase would come before we find that out.
@@ -31,16 +32,4 @@ The display is already plugged into this PC and shows up as `2011:0221`, "M7-TFT
 | Monitor for the mount | VG32VQ, the landscape main screen |
 | Flash probe | Pico 2, so we use `debugprobe_on_pico2.uf2` (the brief names the original Pico's file) |
 | Tools | Soldering iron, multimeter, calipers and wires or headers are all here |
-| Filament | PETG |
-
-## Still needed
-
-| Item | Needed for |
-|---|---|
-| Results from the fit-check prints | Mount |
-| Vents and buttons on the monitor's bottom edge | Mount |
-| Your go-ahead for Phase 2, then a separate yes before any erase | Flashing |
-
-## Ideas
-
-- Use the screen as a macro pad. Just a floating idea for now.
+| Filament | PETG for the clips and pads, PLA for the rest |

@@ -1,0 +1,38 @@
+partdown 3
+// Prints lying on its flat, so the layers run along its length. +Z points at the monitor.
+part "Thumbscrew" {
+  material "PLA"
+  color "#1479ff"
+  made by print(walls: 4, infill: 60)
+  or made by print(walls: 4, infill: 60), material "PETG"
+  param major = 12 mm in 10..14 mm "Thread diameter"
+  param pitch = 3 mm in 2.5..4 mm "Movement per turn"
+  // why: 45 degree threads print without supports
+  param thread_depth = 1.25 mm in 0.8..1.4 mm "Thread depth"
+  param thread_l = 14.4 mm in 12..20 mm "Thread length"
+  param wing_w = 22 mm in 18..28 mm "Handle width, wider turns harder"
+  param wing_l = 10 mm in 8..14 mm "Handle length"
+  param flat = 3.8 mm in 3.4..4.4 mm "Centre line to the flat side"
+  param neck_d = 5.5 mm in 5..6 mm "Neck the pad clips onto"
+  param head_d = 8 mm in 7..8.6 mm "Head inside the pad"
+  let head_flat = 0.6 mm
+  let head_l = head_flat + (head_d - neck_d) / 2
+  let shoulder = 3.9 mm
+
+  // Threaded rod
+  sketch rod_plan on xy(-shoulder) { rod = circle(d: major) }
+  rod = extrude(rod_plan, thread_l, down: true)
+  rod_tip = chamfer(edges(rod.start, rod.sides), 1.25 mm)
+  turns = thread(rod.sides, pitch: pitch, depth: thread_depth, angle: 90 deg, root: 0.2 mm)
+  // Flat wing handle, as thick as the bed allows both ways
+  sketch wing_plan on xy(-shoulder - thread_l) { wing = rect(wing_w, 2 * flat, corner: 1 mm) }
+  wing = extrude(wing_plan, wing_l, down: true)
+  // Neck and head hold the pad on
+  sketch tip_plan on xz { half = polygon([[0, 0], [head_d / 2, 0], [head_d / 2, -head_flat], [neck_d / 2, -head_l], [neck_d / 2, -shoulder - 1 mm], [0, -shoulder - 1 mm]]) }
+  tip = revolve(tip_plan, axis: y)
+
+  // why: gives the whole screw one flat side to print on
+  flat_side = cut(above: xz(flat))
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(origin: [0, -flat, 0], z: [0, -1, 0], x: [1, 0, 0])
+}

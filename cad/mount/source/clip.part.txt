@@ -1,0 +1,72 @@
+partdown 3
+// Seen side on. Front of the monitor is -Y, its bottom edge is Z = 0.
+part "Clip" {
+  use monitor = part("monitor_edge.part")
+  use front = part("front.part")
+  use board = part("board.part")
+  use back = part("back.part")
+  use screw = part("screw.part")
+  use pad = part("pad.part")
+  material "PETG"
+  color "#f2f2ee"
+  made by print(walls: 5, infill: 50)
+  or made by print(walls: 5, infill: 50), material "PLA"
+  // why: the front hook matches the test clip the user tried and liked
+  // why: leaves 2.7 spare with the pad wound right back, so the nose can lift over the lip
+  param opening = 37.2 mm in 36.8..42 mm "Front to back opening"
+  param tilt = 15 deg in 0..20 deg "Screen tilts up by"
+  param front_t = 4.5 mm in 2.4..6 mm "Front strip thickness"
+  param base_t = 6 mm in 3..7 mm "Base thickness"
+  param back_t = 9 mm in 7..12 mm "Back block thickness, holds the thread"
+  param back_h = 33 mm in 32..45 mm "Back block height"
+  param screw_z = 11 mm in 10..16 mm "Screw height above the monitor's bottom edge"
+  param thread_gap = 0.4 mm in 0.2..0.6 mm "Thread clearance all round"
+  param nose = 2 mm in 1..2.4 mm "Nose over the lip"
+  param nose_t = 1.8 mm in 1.2..3 mm "Nose height above the bezel"
+  param drop = 0.6 mm in 0.2..2 mm "Spare height under the monitor"
+  param leg_t = 6 mm in 3..8 mm "Leg thickness, thicker flexes less"
+  // why: the case lifts by the hook's lip to come off, so this must be about 1 mm more than lip_h
+  param lift = 3.2 mm in 3..6 mm "Gap above the case"
+  param lip_h = 1.8 mm in 1.2..2 mm "Hook lip height"
+  param brace_t = 6.5 mm in 4..9 mm "Brace thickness"
+  // why: the hook narrows, so the case settles in with no play
+  param grip = 0.05 mm in 0..0.3 mm "Gap round the cover at the bottom of the hook"
+  param lip_t = 2 mm in 1.6..2.4 mm "Hook lip thickness"
+  let z_base = -drop - base_t
+  // The case's top front corner. Places in the case go by depth from its front (d) and distance down from its top (h)
+  let top_y = -front_t
+  let top_z = z_base - lift / cos(tilt)
+  let py = formula(d, h, is: top_y + d * cos(tilt) - h * sin(tilt))
+  let pz = formula(d, h, is: top_z - d * sin(tilt) - h * cos(tilt))
+  let d_lid = front.z_lid - front.z_front - grip
+  let d_leg = front.z_back - front.z_front + grip
+  let d_back = d_leg + leg_t
+  let h_hang = front.out_h / 2 - back.hang_y + board.pcb_h / 2
+  // why: 0.15 lower, so the top hook carries the weight and both pull the case in
+  let h_low = h_hang + back.hook_gap + 0.15 mm
+  let h_end = 58 mm
+  let y_end = opening + back_t
+  let h_top = (top_z - z_base - d_back * sin(tilt)) / cos(tilt)
+  // The brace runs from the bottom of the leg up to the back block
+  let lean = atan2(y_end - py(d_back, h_end), z_base - pz(d_back, h_end))
+  let h_gap = h_end - brace_t / sin(lean - tilt)
+  let z_nose = monitor.bezel_h
+  sketch side on yz {
+    body = polygon([[-front_t, z_base], [py(d_leg, -lift), pz(d_leg, -lift)], [py(d_leg, h_hang), pz(d_leg, h_hang)], [py(d_lid, h_hang), pz(d_lid, h_hang)], [py(d_lid - 0.6 mm, h_hang - lip_h), pz(d_lid - 0.6 mm, h_hang - lip_h)], [py(d_lid - lip_t, h_hang - lip_h), pz(d_lid - lip_t, h_hang - lip_h)], [py(d_lid - lip_t, h_hang + 3 mm), pz(d_lid - lip_t, h_hang + 3 mm)], [py(d_leg, h_hang + 3 mm), pz(d_leg, h_hang + 3 mm)], [py(d_leg, h_low), pz(d_leg, h_low)], [py(d_lid, h_low), pz(d_lid, h_low)], [py(d_lid - 0.6 mm, h_low - lip_h), pz(d_lid - 0.6 mm, h_low - lip_h)], [py(d_lid - lip_t, h_low - lip_h), pz(d_lid - lip_t, h_low - lip_h)], [py(d_lid - lip_t, h_low + 3 mm), pz(d_lid - lip_t, h_low + 3 mm)], [py(d_leg, h_low + 3 mm), pz(d_leg, h_low + 3 mm)], [py(d_leg, h_end), pz(d_leg, h_end)], [py(d_back, h_end), pz(d_back, h_end)], [y_end, z_base], [y_end, back_h], [opening, back_h], [opening, -drop], [0, -drop], [0, z_nose], [nose, z_nose], [nose, z_nose + nose_t], [-front_t, z_nose + nose_t]],
+      corner: [1.5 mm, 1 mm, 0 mm, 0 mm, 0.4 mm, 0.8 mm, 1 mm, 0.8 mm, 0 mm, 0 mm, 0.4 mm, 0.8 mm, 1 mm, 0.8 mm, 1 mm, 1 mm, 3 mm, 3 mm, 1 mm, 3 mm, 0 mm, 0 mm, 0.4 mm, 0.6 mm, 1 mm])
+    // Hole for a cable tie, so the cable can run up the back
+    tie = rect(2.4 mm, 5.4 mm, center: [y_end - 4.6 mm, back_h - 6 mm], corner: 0.4 mm)
+    // why: a triangle behind the case, so pressing the screen can't bend the leg
+    brace_gap = polygon([[py(d_back, h_top), z_base], [y_end - brace_t / cos(lean), z_base], [py(d_back, h_gap), pz(d_back, h_gap)]], corner: 2 mm)
+    // why: a round inside corner, because a sharp one is where the clip would crack
+    relief = circle(d: 3 mm, center: [1.2 mm, -drop - 0.1 mm])
+    section = body - (tie + brace_gap + relief)
+  }
+  clip = extrude(side, back.clip_w)
+  // Threaded hole for the thumbscrew
+  sketch screw_plan on xz(-opening + 1 mm) { bore = circle(d: screw.major + 2 * (thread_gap - screw.thread_depth), center: [back.clip_w / 2, screw_z]) }
+  screw_hole = cut(screw_plan, depth: back_t + 2 mm)
+  turns = thread(screw_hole.walls, pitch: screw.pitch, depth: screw.thread_depth, angle: 90 deg, root: 0.2 mm)
+  frame seat = place(origin: [back.clip_w / 2, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(clip.start, at: [0, 0])
+}

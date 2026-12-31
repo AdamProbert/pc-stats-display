@@ -1,0 +1,36 @@
+partdown 3
+// Z = 0 touches the monitor. The screw's head slides in from the open side and clicks.
+part "Pad" {
+  use screw = part("screw.part")
+  material "PETG"
+  color "#f2f2ee"
+  made by print(walls: 3, infill: 40)
+  or made by print(walls: 3, infill: 40), material "PLA"
+  or made by print(walls: 3, infill: 40), material "TPU" (density: 1210 kg/m3)
+  param size = 16 mm in 14..18 mm "Pad size"
+  param floor_t = 1.6 mm in 1.2..2.4 mm "Thickness under the screw"
+  param play = 0.3 mm in 0.2..0.5 mm "Gap round the screw's neck and head"
+  param lip_t = 1.4 mm in 1..2 mm "Lip that holds the screw"
+  // why: narrower than the neck, so the pad stays on when the screw is loose
+  param click = 0.4 mm in 0..0.8 mm "How much tighter the way in is than the neck"
+  let z_lip = floor_t + screw.head_l + play
+  let thick = z_lip + lip_t
+  let neck_w = screw.neck_d + 2 * play
+
+  sketch plan on xy { outline = rect(size, size, corner: 3 mm) }
+  pad = extrude(plan, thick)
+  // Room for the head
+  sketch head_plan on xy(z_lip) { room = slot(from: [0, 0], to: [0, size], width: screw.head_d + 2 * play) }
+  head_room = cut(head_plan, depth: z_lip - floor_t)
+  // Slot for the neck, with two bumps that click past it
+  sketch neck_plan on xy(thick + 0.5 mm) {
+    way = slot(from: [0, 0], to: [0, size], width: neck_w)
+    bump_r = circle(d: 2 mm, center: [(screw.neck_d - click) / 2 + 1 mm, 4.3 mm])
+    bump_l = circle(d: 2 mm, center: [-(screw.neck_d - click) / 2 - 1 mm, 4.3 mm])
+    outline = way - (bump_r + bump_l)
+  }
+  neck_slot = cut(neck_plan, depth: lip_t + 0.6 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame screw_seat = place(origin: [0, 0, floor_t], z: [0, 0, -1], x: [1, 0, 0])
+  frame print_bed = place(pad.bottom, at: [0, 0])
+}

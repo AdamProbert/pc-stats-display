@@ -1,0 +1,36 @@
+partdown 3
+// Presses all three switches against the front, so a push lands here and not on the solder.
+part "Button clamp" {
+  use front = part("front.part")
+  use buttons = part("buttons.part")
+  use plug = part("mini_plug.part")
+  use usb = part("usb_c.part")
+  material "PLA"
+  color "#1479ff"
+  made by print(walls: 4, infill: 100)
+  or made by print(walls: 4, infill: 100), material "PETG"
+  param thick = 5 mm in 4.8..5.4 mm "Thickness, for M3 x 8 screws"
+  param screw_d = 3.4 mm in 3.2..3.8 mm "Holes for M3 screws"
+  let z0 = buttons.z_under
+  let x0 = front.button_x
+  let yc = front.button_at[1][1]
+  sketch plan on xy(z0) {
+    // why: narrow enough to pass between the switch legs, which stay open for soldering
+    bar = rect(9.6 mm, 60.8 mm, center: [x0, yc], corner: 2 mm)
+    neck = rect(7.2 mm, 10 mm, center: [x0 - 4.1 mm, yc - front.button_gap / 2], corner: 1 mm)
+    // why: leaves the space beside the Mini-USB plug clear
+    plug_room = rect(6.3 mm, 9.5 mm, center: [x0 + 2.6 mm, yc - front.button_gap / 2 - 1 mm], corner: 1 mm)
+    outline = bar - plug_room + neck
+  }
+  plate = extrude(plan, thick)
+  screws = hole(plate.top, at: front.clamp_screws, d: screw_d)
+  // why: some 12 mm switches have two small pegs underneath
+  sketch peg_plan on xy(z0 + 1.8 mm) { pegs = repeat(rect(2.8 mm, 12.4 mm), at: front.button_at) }
+  peg_room = cut(peg_plan, depth: 1.8 mm)
+  // Step for the USB-C board and the solder under it
+  let step_z = front.usb_z - usb.shell_h / 2 - usb.board_t - usb.solder - 0.2 mm
+  sketch step_plan on xy(z0 + thick) { step = rect(20 mm, 13.4 mm, center: [x0, front.usb_y]) }
+  usb_step = cut(step_plan, depth: z0 + thick - step_z)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(plate.bottom, at: [0, 0])
+}

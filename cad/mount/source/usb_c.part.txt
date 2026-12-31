@@ -1,0 +1,32 @@
+partdown 3
+// Reference only, not printed. The USB-C board without its white socket, with its metal plate. X = 0 is the outside of the case.
+part "USB-C socket (yours)" {
+  material "FR4" (density: 1850 kg/m3)
+  color "#5b3a8c"
+  bought
+  // Measured
+  param board_w = 12.05 mm in 11..14 mm "Board width"
+  param board_l = 13.95 mm in 12..15 mm "Board length"
+  param board_t = 1.6 mm in 1..2 mm "Board thickness"
+  param plate_l = 20 mm in 18..22 mm "Plate length"
+  param plate_w = 6.65 mm in 6..8 mm "Plate width"
+  param plate_t = 1.59 mm in 0.6..1.8 mm "Plate thickness"
+  param pitch = 16 mm in 15..18 mm "Between the plate's screws"
+  // why: the board and socket measure 5 together
+  param shell_h = 3.4 mm in 3..3.6 mm "Socket height"
+  param solder = 1.5 mm in 0..2 mm "Room for solder under the board"
+  // rough: from the listing
+  param shell_w = 8.94 mm in 8.5..9.5 mm "Socket width"
+  // The socket's middle is at Y = 0, Z = 0. The board is on its front side
+  sketch board_plan on yz(plate_t + 0.2 mm) { pcb = rect(board_w, board_t, center: [0, -(shell_h + board_t) / 2]) }
+  pcb = extrude(board_plan, board_l)
+  // Stands in for the solder joints
+  sketch solder_plan on yz(plate_t + 1.5 mm) { joints = rect(board_w - 1 mm, solder + 0.1 mm, center: [0, 0.05 mm - shell_h / 2 - board_t - solder / 2]) }
+  joints = extrude(solder_plan, board_l - 1.5 mm)
+  sketch shell_plan on yz { shell = rect(shell_w, shell_h, corner: 1.5 mm) }
+  shell = extrude(shell_plan, 8 mm)
+  color shell.start "#c8ccd0"
+  sketch plate_plan on yz(0.05 mm) { plate = rect(plate_l, plate_w) - repeat(circle(d: 1.96 mm), at: [[-pitch / 2, 0], [pitch / 2, 0]]) }
+  plate = extrude(plate_plan, plate_t - 0.05 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

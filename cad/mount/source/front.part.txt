@@ -1,0 +1,138 @@
+partdown 3
+// Seen from behind like the board: +X is the board's left, +Y its top, +Z its back.
+part "Front" {
+  use board = part("board.part")
+  use usb = part("usb_c.part")
+  material "PLA"
+  color "#d6c7a6"
+  made by print(walls: 3, infill: 25)
+  or made by print(walls: 3, infill: 25), material "PETG"
+
+  param face_t = 1.6 mm in 1.2..3 mm "Face thickness"
+  // why: whole 0.2 mm layers, since the filament changes at the end of the band
+  param band = 2.4 mm in 1.2..6 mm "Depth of the blue band"
+  param wall = 2 mm in 1.6..3 mm "Side wall thickness"
+  param edge_gap = 0.5 mm in 0.2..1 mm "Gap round the board"
+  // why: the case holds the board by its holes, so nothing presses on the glass
+  param glass_gap = 0.4 mm in 0.2..1 mm "Gap in front of the glass"
+  param room = 7 mm in 6.5..12 mm "Room behind the board"
+  param lid_t = 3 mm in 2.8..4 mm "Back cover thickness"
+  param pod = 21 mm in 21..60 mm "Length added for the buttons"
+  param peg_d = 2.7 mm in 2.4..3 mm "Pegs for the board's holes"
+  let z_in = -(board.panel_up + glass_gap)
+  let z_front = z_in - face_t
+  let z_lid = board.pcb_t + room
+  let z_back = z_lid + lid_t
+  let in_w = board.pcb_w + 2 * edge_gap + pod
+  let mid_x = -pod / 2
+  let in_h = board.pcb_h + 2 * edge_gap
+  let out_w = in_w + 2 * wall
+  let out_h = in_h + 2 * wall
+  let hole_grid = grid(center: [0, 0], count: [2, 2], step: [board.pcb_w - 2 * board.hole_x, board.pcb_h - 2 * board.hole_y])
+
+  let top_snaps = [[-62 mm, 0], [-2 mm, 0], [46 mm, 0]]
+  let low_snaps = [[-62 mm, 0], [-32 mm, 0], [40 mm, 0]]
+
+  // Button places
+  param button_gap = 19 mm in 18.8..19.2 mm "Between button centres"
+  param cap_hole = 10.5 mm in 9.5..11.5 mm "Holes for the square caps"
+  // why: sinks the switches into the face, so the caps stand 2 to 3 mm out of a 1.5 mm face plate
+  param sink = 0.55 mm in 0..0.6 mm "Switches sunk into the face by"
+  let button_x = -(board.pcb_w / 2 + 12 mm)
+  let button_at = [[button_x, button_gap], [button_x, 0 mm], [button_x, -button_gap]]
+  let z_ledge = z_in - sink
+  let clamp_screws = [[button_x, board.pcb_h / 2 - 2.4 mm], [button_x - 3.5 mm, -button_gap / 2], [button_x, 2.4 mm - board.pcb_h / 2]]
+  // why: the USB-C board lies flat over the clamp and its own plate screws to the outside, so it goes in last from the side
+  let usb_y = button_gap / 2
+  param usb_z = 6.3 mm in 5.8..6.6 mm "USB-C socket's middle, behind the board's front"
+  param usb_fit = 0.2 mm in 0.1..0.5 mm "Gap round the USB-C board and plate"
+  let x_side = mid_x - in_w / 2
+  let x_out = mid_x - out_w / 2
+  let usb_pins = [[usb_y - usb.pitch / 2, usb_z], [usb_y + usb.pitch / 2, usb_z]]
+
+  // Bolts that hold the metal plates on, as seen from the front and in the case's own axes
+  let plate_bolts_seen = [[-49.9 mm, 27.3 mm], [-49.9 mm, -27.3 mm], [50 mm, 27.3 mm], [50 mm, -27.3 mm]]
+  let plate_bolts = [[49.9 mm, 27.3 mm], [49.9 mm, -27.3 mm], [-50 mm, 27.3 mm], [-50 mm, -27.3 mm]]
+
+  // The blue slice at the front, then the rest of the case behind it
+  sketch block_plan on xy(z_front) { outline = rect(out_w, out_h, center: [mid_x, 0], corner: 3 mm) }
+  block = extrude(block_plan, band)
+  // A small bevel round the front edge
+  front_bevel = chamfer(edges(block.bottom, block.sides), 0.8 mm)
+  // why: a hair smaller, or the two merge into one face that can only have one colour
+  sketch body_plan on xy(z_front + band) { outline = rect(out_w - 0.04 mm, out_h - 0.04 mm, center: [mid_x, 0], corner: 3 mm) }
+  body = extrude(body_plan, z_back - z_front - band)
+  // Hollow it from the back, leaving a solid face that hides the board and the ribbon
+  sketch cavity_plan on xy(z_back) { inside = rect(in_w, in_h, center: [mid_x, 0], corner: 0.5 mm) }
+  cavity = cut(cavity_plan, depth: z_back - z_in)
+  // Window for the lit area, bevelled so it can be seen from an angle
+  sketch window_plan on xy(z_in) { lit = rect(board.lit_w, board.lit_h, center: [board.lit_cx, board.panel_cy]) }
+  window = cut(window_plan, depth: face_t + 1 mm)
+  window_bevel = chamfer(edges(block.bottom, window.walls), 1 mm)
+  // Four posts hold the board off the face
+  sketch post_plan on xy(z_in - 0.5 mm) { posts = repeat(circle(d: 6.4 mm), at: hole_grid) }
+  posts = extrude(post_plan, 0.5 mm - z_in)
+  // Bosses for the plates' M3 x 6 bolts
+  // why: closed at the back and 1.9 mm short of the board, so a bolt can't reach it
+  sketch plate_boss_plan on xy(z_in - 0.5 mm) { plate_bosses = repeat(circle(d: 6 mm), at: plate_bolts) }
+  plate_bosses = extrude(plate_boss_plan, 3.5 mm)
+  sketch plate_pilot_plan on xy(-2.4 mm) { plate_pilots = repeat(circle(d: 2.6 mm), at: plate_bolts) }
+  plate_pilots = cut(plate_pilot_plan, depth: 6 mm)
+  // Pegs go through the board's holes
+  sketch peg_plan on xy(-0.5 mm) { pegs = repeat(circle(d: peg_d), at: hole_grid) }
+  pegs = extrude(peg_plan, board.pcb_t + 2.5 mm)
+  peg_tips = chamfer(edges(pegs.end, pegs.sides), 0.5 mm)
+  // Corners that stop the switches turning
+  sketch corner_plan on xy(z_in - 0.5 mm) { corners = repeat(rect(14.6 mm, 14.6 mm, corner: 1 mm) - rect(12.4 mm, 12.4 mm) - rect(20 mm, 8 mm), at: button_at) }
+  corners = extrude(corner_plan, 1.2 mm)
+  // Thicker wall behind the USB-C plate's screws
+  sketch pad_plan on xy(z_in - 0.5 mm) { pads = repeat(rect(2.1 mm, 4.6 mm, center: [x_side + 0.55 mm, usb_y]), at: [[0, -usb.pitch / 2 - 0.3 mm], [0, usb.pitch / 2 + 0.3 mm]]) }
+  pads = extrude(pad_plan, usb_z + 2.2 mm - z_in + 0.5 mm)
+  // Bosses for the clamp's M3 x 8 screws
+  // why: short enough that the clamp always presses on the switches first
+  let z_boss = z_ledge + 2.7 mm
+  sketch boss_plan on xy(z_in - 0.5 mm) { bosses = repeat(circle(d: 5.6 mm), at: clamp_screws) }
+  bosses = extrude(boss_plan, z_boss - z_in + 0.5 mm)
+  sketch pilot_plan on xy(z_boss) { pilots = repeat(circle(d: 2.6 mm), at: clamp_screws) }
+  pilots = cut(pilot_plan, depth: 3.1 mm)
+  // Shallow pockets the switches sit in
+  sketch pocket_plan on xy(z_in) { pockets = repeat(rect(12.4 mm, 12.4 mm), at: button_at) }
+  pockets = cut(pocket_plan, depth: sink)
+  // Holes for the caps
+  sketch cap_plan on xy(z_ledge) { holes = repeat(rect(cap_hole, cap_hole, corner: 0.6 mm), at: button_at) }
+  cap_holes = cut(cap_plan, depth: face_t + 1 mm)
+  // Recess so the USB-C plate sits flush with the side
+  sketch usb_recess_plan on yz(x_out + usb.plate_t) { recess = rect(usb.plate_l + 2 * usb_fit, usb.plate_w + 2 * usb_fit, center: [usb_y, usb_z], corner: 0.4 mm) }
+  usb_recess = cut(usb_recess_plan, depth: usb.plate_t + 1 mm)
+  // Opening the board and its lead slide through. The plate hides it
+  // why: as tall as the plate, so the board can go in high enough for the solder under it to pass, then drop into place
+  let usb_low = usb_z - usb.plate_w / 2 - usb_fit
+  let usb_top = usb_z + usb.plate_w / 2 + usb_fit
+  sketch usb_way_plan on yz(x_side + 2 mm) { way = rect(usb.board_w + 2 * usb_fit, usb_top - usb_low, center: [usb_y, usb_z]) }
+  usb_way = cut(usb_way_plan, depth: wall + 3 mm)
+  // why: the plate takes most of the wall, and the sliver left above the screw pads would be too thin to print
+  let thin_low = usb_z + 2.2 mm
+  sketch usb_thin_plan on yz(x_side) { thin = rect(usb.plate_l + 2 * usb_fit, usb_top - thin_low, center: [usb_y, (usb_top + thin_low) / 2]) }
+  usb_thin = cut(usb_thin_plan, depth: wall + 1 mm)
+  // Holes the plate's M2 screws cut into
+  sketch usb_pin_plan on yz(x_side + 2 mm) { pins = repeat(circle(d: 1.7 mm), at: usb_pins) }
+  usb_pin_holes = cut(usb_pin_plan, depth: wall + 3 mm)
+  // Grooves the cover snaps into
+  // why: kept deep, so 1.6 mm of wall is left to hold the snaps
+  sketch groove_plan on xy(z_lid + 1.4 mm) {
+    top = repeat(rect(13 mm, 1.6 mm, center: [0, in_h / 2 - 0.2 mm]), at: top_snaps)
+    low = repeat(rect(13 mm, 1.6 mm, center: [0, -in_h / 2 + 0.2 mm]), at: low_snaps)
+  }
+  grooves = cut(groove_plan, depth: 1.7 mm)
+
+  // why: everything in the band prints in the accent colour, so the window and cap holes are blue too
+  color block.bottom "#1479ff"
+  color front_bevel "#1479ff"
+  color block.sides "#1479ff"
+  color window_bevel "#1479ff"
+  color window.walls "#1479ff"
+  color cap_holes.walls "#1479ff"
+  frame usb_seat = place(origin: [x_out, usb_y, usb_z], z: [0, 0, 1], x: [1, 0, 0])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(block.bottom, at: [0, 0])
+}

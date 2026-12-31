@@ -1,0 +1,82 @@
+partdown 3
+// Flat sheet that covers the front. The case's coloured face shows through the cuts.
+// Drawn from the front: +X right, +Y up.
+part "Panel" {
+  use board = part("board.part")
+  use front = part("front.part")
+  material "PLA"
+  color "#d6c7a6"
+  made by print(walls: 3, infill: 100)
+  // why: 0.6 for the button block's lip and 1 mm over it
+  param thick = 1.6 mm in 1.4..2 mm "Sheet thickness"
+  param step_d = 0.6 mm in 0.4..0.8 mm "Step under the panel that traps the button block"
+  param step_w = 1.3 mm in 1..1.5 mm "Width of that step"
+  param inset = 0.9 mm in 0.8..2 mm "In from the case's edge"
+  param edge = 0.8 mm in 0..2 mm "Coloured line showing round the edge"
+  param cut = 6 mm in 2..9 mm "Angled corners"
+  param window_extra = 1 mm in 0..2 mm "Window past the lit area, each side"
+  param bolt_d = 3.4 mm in 3.2..3.8 mm "Holes for the M3 bolts"
+  // why: the cutter needs at least 1 mm for cuts and the metal between them
+  param line_w = 1.2 mm in 1.2..1.3 mm "Width of the cut lettering"
+  let l = -(front.mid_x + front.out_w / 2) + inset + edge
+  let r = -(front.mid_x - front.out_w / 2) - inset - edge
+  let h = front.out_h / 2 - inset - edge
+  let wx = -board.lit_cx
+  let wy = board.panel_cy
+  let ww = board.lit_w + 2 * window_extra
+  let wh = board.lit_h + 2 * window_extra
+  let bx = -front.button_x
+  let gap = front.button_gap
+  let bay_l = bx - 7.6 mm
+  let bay_r = bx + 7.2 mm
+  let bay_h = gap + 7.8 mm
+  // why: labels, dots and stripes share the same left and right edges, 2.6 clear of the screen frame and the button bay
+  let zone = 49.2 mm
+  let mark_l = zone - 5.2 mm
+  let mark_r = zone + 6.4 mm
+  // Half heights of the lettering, to the middle of its lines
+  let nh = 2.7 mm
+  let th = 2.4 mm
+  let rows = [[0, gap], [0, 0], [0, -gap]]
+  sketch plan on place(origin: [0, 0, front.z_front], z: [0, 0, -1], x: [-1, 0, 0]) {
+    all = polygon([[l + 2.5 mm, -h], [r - cut, -h], [r, -h + cut], [r, h - 2.5 mm], [r - 2.5 mm, h], [l + 2.5 mm, h], [l, h - 2.5 mm], [l, -h + 2.5 mm]])
+    window = rect(ww, wh, center: [wx, wy], corner: 0.8 mm)
+    // One bay round all three buttons
+    bay = polygon([[bay_l + 3 mm, -bay_h], [bay_r - 2 mm, -bay_h], [bay_r, -bay_h + 2 mm], [bay_r, bay_h - 3 mm], [bay_r - 3 mm, bay_h], [bay_l + 2 mm, bay_h], [bay_l, bay_h - 2 mm], [bay_l, -bay_h + 3 mm]], corner: 0.6 mm)
+    bolts = repeat(circle(d: bolt_d), at: front.plate_bolts_seen)
+    dots = repeat(circle(d: 1.8 mm), at: grid(center: [(mark_l + mark_r) / 2, gap / 2], count: [4, 2], step: [(mark_r - mark_l - 1.8 mm) / 3, 3.4 mm]))
+    stripe = polygon([[-2.2 mm, -2.4 mm], [-0.4 mm, -2.4 mm], [2.2 mm, 2.4 mm], [0.4 mm, 2.4 mm]])
+    stripes = repeat(stripe, at: row(from: [mark_l + 2.2 mm, -gap / 2], to: [mark_r - 2.2 mm, -gap / 2], count: 3))
+    // Button labels, drawn as lines. F, 1, 2 and 3 have no closed middles that could fall out
+    f_1 = stroke([[4 mm, nh], [0, nh], [0, -nh - 0.6 mm]], width: line_w) + stroke([[0, -0.1 mm], [3.4 mm, -0.1 mm]], width: line_w)
+    effs = repeat(move(f_1, by: [zone - 4.6 mm, 0]), at: rows)
+    one = stroke([[0.4 mm, nh], [1.8 mm, nh], [1.8 mm, -nh]], width: line_w) + stroke([[0, -nh], [3.6 mm, -nh]], width: line_w)
+    two = stroke([[0, nh], [3.6 mm, nh], [3.6 mm, 0], [0, 0], [0, -nh], [3.6 mm, -nh]], width: line_w)
+    three = stroke([[0, nh], [3.6 mm, nh], [3.6 mm, -nh], [0, -nh]], width: line_w) + stroke([[0.6 mm, 0], [3.6 mm, 0]], width: line_w)
+    n1 = move(one, by: [zone + 2.2 mm, gap])
+    n2 = move(two, by: [zone + 2.2 mm, 0])
+    n3 = move(three, by: [zone + 2.2 mm, -gap])
+    // why: stencil letters. The O and Rs have a gap so their middles can't fall out
+    w_1 = move(stroke([[1.2 mm, th], [0, th], [0, -th], [1.2 mm, -th]], width: line_w) + stroke([[2.4 mm, th], [3.6 mm, th], [3.6 mm, -th], [2.4 mm, -th]], width: line_w), by: [0.60 mm, 0])
+    w_2 = move((stroke([[0, th + 0.6 mm], [0, -0.5 mm], [1.5 mm, -th + 0.1 mm], [3 mm, -0.5 mm], [3 mm, th + 0.6 mm]], width: line_w) & rect(9 mm, 2 * th + 1.2 mm)), by: [6.60 mm, 0])
+    w_3 = move(stroke([[2.8 mm, th], [0, th], [0, -th], [2.8 mm, -th]], width: line_w) + stroke([[0, 0], [2.5 mm, 0]], width: line_w), by: [12.00 mm, 0])
+    w_4 = move(stroke([[0, -th - 0.6 mm], [0, th], [2.3 mm, th], [3 mm, th - 0.7 mm], [3 mm, 0.7 mm], [2.4 mm, 0], [3 mm, -0.7 mm], [3 mm, -th - 0.6 mm]], width: line_w) + stroke([[1.65 mm, 0], [2.4 mm, 0]], width: line_w), by: [16.60 mm, 0])
+    w_5 = move(stroke([[2.8 mm, th], [0, th], [0, 0], [2.8 mm, 0], [2.8 mm, -th], [0, -th]], width: line_w), by: [22.00 mm, 0])
+    w_6 = move(stroke([[2.8 mm, th], [0, th], [0, -th], [2.8 mm, -th]], width: line_w) + stroke([[0, 0], [2.5 mm, 0]], width: line_w), by: [27.20 mm, 0])
+    w_7 = move(stroke([[2.8 mm, th], [0, th], [0, -th], [2.8 mm, -th]], width: line_w) + stroke([[0, 0], [2.5 mm, 0]], width: line_w), by: [31.80 mm, 0])
+    w_8 = move(stroke([[0, -th - 0.6 mm], [0, th], [2.3 mm, th], [3 mm, th - 0.7 mm], [3 mm, 0.7 mm], [2.4 mm, 0], [3 mm, -0.7 mm], [3 mm, -th - 0.6 mm]], width: line_w) + stroke([[1.65 mm, 0], [2.4 mm, 0]], width: line_w), by: [36.40 mm, 0])
+    name = move(turn(move(w_1 + w_2 + w_3 + w_4 + w_5 + w_6 + w_7 + w_8, by: [-20.00 mm, 0]), 90 deg), by: [-50.1 mm, 0])
+    outline = all - (window + bay + bolts + dots + stripes + effs + n1 + n2 + n3 + name)
+  }
+  sheet = extrude(plan, thick)
+  // Step on the underside, round the button opening
+  let sl = bay_l - step_w
+  let sr = bay_r + step_w
+  let sh = bay_h + step_w
+  let sk = 0.586 * step_w
+  sketch step_plan on place(origin: [0, 0, front.z_front - step_d], z: [0, 0, -1], x: [-1, 0, 0]) { step = polygon([[sl + 3 mm + sk, -sh], [sr - 2 mm - sk, -sh], [sr, -sh + 2 mm + sk], [sr, sh - 3 mm - sk], [sr - 3 mm - sk, sh], [sl + 2 mm + sk, sh], [sl, sh - 2 mm - sk], [sl, -sh + 3 mm + sk]], corner: 0.6 mm) }
+  step = cut(step_plan, depth: step_d + 1 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // why: face down, so the step needs no supports
+  frame print_bed = place(sheet.end, at: [0, 0])
+}

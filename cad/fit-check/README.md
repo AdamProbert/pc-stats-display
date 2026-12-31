@@ -12,13 +12,23 @@ The [3D model](https://claude.ai/artifact/Sp7uQ6TmuqHzqnhkE38NtK) has a Try it t
 
 Open `fit-check-all.3mf` in Bambu Studio. It has all 5 pieces laid out for the P1S. Use PETG, a 0.4 mm nozzle and 0.2 mm layers. No supports are needed. Wall and infill settings are in the file.
 
-There's an STL of each piece too, if you only want to reprint one.
+`board_frame.3mf` has just piece 1, for the reprint. There's an STL of each piece too.
+
+## Changes to piece 1
+
+The first print bowed because its pegs were about 1 mm too far apart both ways. This is version 2.
+
+- The pegs are 100.63 x 39 mm apart, from your caliper readings.
+- There's a 1.5 mm deep pocket for the J4 solder, which stands 1 mm proud.
+- The USB posts leave 1.2 mm each side of the plug instead of 0.5 mm.
+
+The pocket's position comes from a photo, so it has a bit over 1 mm to spare round the solder.
 
 ## What to check
 
 | Piece | What to do | What to tell me |
 |---|---|---|
-| 1 Board | Put the board on from behind, so the pegs go through its 4 holes and the glass goes through the window. Then plug in the USB cable | Do all 4 pegs go in? Does the edge fit inside the low fences? Does the plug fit between the 2 posts? How wide is the gap round the panel on each side (it should be 1.5 mm)? |
+| 1 Board | This goes on the glass side. Push the glass through the window with the pegs pointing at the green side, so they go through the 4 holes. Then plug in the USB cable | Do all 4 pegs go in? Does it sit flat, with the solder inside the pocket? Does the edge fit inside the low fences? Does the plug fit between the 2 posts? How wide is the gap round the panel on each side (it should be 1.5 mm)? |
 | 2 Bezel | Drop it on the glass from the front with the screen on. The wide side goes at the USB end | Is it snug, loose or too tight? Does it cover any of the picture, or leave a dark border showing? |
 | 3 Gauge | Slide it up over the monitor's bottom edge until it stops | What's the last number it passed? |
 | 4 Clip | Lift it over the front lip, push it back so the nose hooks on, then let it hang | Does the nose catch on the lip? Can you see it in front of the picture? How big is the gap under the monitor (it should be about 1 mm)? |

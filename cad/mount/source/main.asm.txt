@@ -1,0 +1,59 @@
+partdown 3
+// The screen in its case, hung on two clips under the monitor.
+assembly "Stats screen mount" {
+  use monitor = part("monitor_edge.part")
+  use clip_a = part("clip.part")
+  use clip_b = part("clip.part")
+  use screw_a = part("screw.part")
+  use screw_b = part("screw.part")
+  use pad_a = part("pad.part")
+  use pad_b = part("pad.part")
+  use board = part("board.part")
+  use plug = part("mini_plug.part")
+  use front = part("front.part")
+  use back = part("back.part")
+  use buttons = part("buttons.part")
+  use clamp = part("clamp.part")
+  use usb_c = part("usb_c.part")
+  use panel = part("panel.part")
+  use bezel = part("bezel.part")
+  use plate_bolts = part("plate_bolts.part")
+  use surround = part("surround.part")
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint monitor_at = fixed(origin, monitor.seat, same_way: true)
+  frame clip_a_at = place(origin: [front.mid_x + back.clip_right, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint clip_a_on = fixed(clip_a_at, clip_a.seat, same_way: true)
+  frame clip_b_at = place(origin: [front.mid_x - back.clip_left, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint clip_b_on = fixed(clip_b_at, clip_b.seat, same_way: true)
+
+  // Pads press on the monitor. Turning the screws moves them
+  // why: phase lines the drawn threads up
+  param phase = 250 deg in 0..360 deg "Screw turn as drawn"
+  frame pad_a_at = place(origin: [front.mid_x + back.clip_right, monitor.thick, clip_a.screw_z], z: [0, 1, 0], x: [-1, 0, 0])
+  joint pad_a_on = fixed(pad_a_at, pad_a.seat, same_way: true)
+  frame screw_a_at = place(origin: [front.mid_x + back.clip_right, monitor.thick + pad_a.floor_t, clip_a.screw_z], z: [0, -1, 0], x: [cos(phase), 0, sin(phase)])
+  joint screw_a_in = fixed(screw_a_at, screw_a.seat, same_way: true)
+  frame pad_b_at = place(origin: [front.mid_x - back.clip_left, monitor.thick, clip_b.screw_z], z: [0, 1, 0], x: [-1, 0, 0])
+  joint pad_b_on = fixed(pad_b_at, pad_b.seat, same_way: true)
+  frame screw_b_at = place(origin: [front.mid_x - back.clip_left, monitor.thick + pad_b.floor_t, clip_b.screw_z], z: [0, -1, 0], x: [cos(phase), 0, sin(phase)])
+  joint screw_b_in = fixed(screw_b_at, screw_b.seat, same_way: true)
+
+  // The case hangs by the cover's windows
+  let d0 = -front.z_front
+  let h0 = front.out_h / 2
+  frame case_at = place(origin: [front.mid_x, clip_a.top_y + d0 * cos(clip_a.tilt) - h0 * sin(clip_a.tilt), clip_a.top_z - d0 * sin(clip_a.tilt) - h0 * cos(clip_a.tilt)], z: [0, cos(clip_a.tilt), -sin(clip_a.tilt)], x: [-1, 0, 0])
+  joint case_on = fixed(case_at, front.seat, same_way: true)
+  joint board_in = fixed(front.seat, board.seat, same_way: true)
+  joint plug_in = fixed(board.seat, plug.seat, same_way: true)
+  joint buttons_in = fixed(front.seat, buttons.seat, same_way: true)
+  joint clamp_on = fixed(front.seat, clamp.seat, same_way: true)
+  joint panel_on = fixed(front.seat, panel.seat, same_way: true)
+  joint bezel_on = fixed(front.seat, bezel.seat, same_way: true)
+  joint plate_bolts_in = fixed(front.seat, plate_bolts.seat, same_way: true)
+  joint surround_on = fixed(front.seat, surround.seat, same_way: true)
+  joint usb_c_in = fixed(front.usb_seat, usb_c.seat, same_way: true)
+  joint back_on = fixed(front.seat, back.seat, same_way: true)
+  check clearance(plug, front) >= 0.4 mm
+  check clearance(plug, back) >= 0.4 mm
+}

@@ -1,0 +1,17 @@
+partdown 3
+// Reference only: a slice of the monitor's bottom edge. Front is -Y, bottom edge is Z = 0.
+part "Monitor edge (yours)" {
+  material "ABS"
+  color "#4a4e55"
+  bought
+  param bezel_h = 21 mm in 15..30 mm "Bezel height"
+  param lip = 3 mm in 1..6 mm "Bezel in front of the screen"
+  // why: the gauge gripped at 29 and was loose at 29.5
+  param thick = 29.2 mm in 24..34 mm "Thickness, lip included"
+  param shown = 75 mm in 60..120 mm "Height drawn"
+  param slice = 220 mm in 60..300 mm "Width drawn"
+  sketch side on yz { section = polygon([[0, 0], [thick, 0], [thick, shown], [lip, shown], [lip, bezel_h], [0, bezel_h]]) }
+  edge = extrude(side, slice, both: true)
+  color edge.side(section.edge[3]) "#16181c"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

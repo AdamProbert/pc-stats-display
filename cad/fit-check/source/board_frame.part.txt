@@ -13,7 +13,8 @@ part "1 Board frame" {
   param peg_l = 3.6 mm in 2..6 mm "Peg length"
   param window_gap = 1.5 mm in 0.5..3 mm "Gap drawn round the screen panel"
   param edge_gap = 0.5 mm in 0.2..1 mm "Gap round the board's edge"
-  param plug_gap = 0.5 mm in 0.2..1 mm "Gap each side of the USB plug"
+  param plug_gap = 1.2 mm in 0.2..2 mm "Gap each side of the USB plug"
+  param pocket = 1.5 mm in 1..1.6 mm "Depth of the J4 solder pocket"
   let bx = formula(v, is: board.pcb_w / 2 - v)
   let by = formula(v, is: v - board.pcb_h / 2)
   let rim = 2 mm
@@ -60,10 +61,15 @@ part "1 Board frame" {
   sketch dip_plan on xy { dip = rect(7.8 mm, 2 * half_slot, center: [bx(board.pcb_w + 2.9 mm), by(board.usb_y)]) }
   dip = cut(dip_plan, depth: plug.body_h / 2 - board.usb_z + 0.7 mm)
 
+  // Pocket for the J4 solder joints
+  // why: they stand 1 mm proud of the board, which held the plate off
+  sketch j4_plan on xy { room = rect(5.4 mm, 15.5 mm, center: [bx(7.6 mm), by(29.6 mm)]) }
+  j4_pocket = cut(j4_plan, depth: pocket)
+
   // Labels, read from the peg side
   sketch label_plan on xy {
-    name = turn(text("1 BOARD", height: 4.5 mm, font: bold, at: [0, 0], align: center), 90 deg)
-    placed_name = move(name, by: [bx(3.2 mm), 0])
+    name = turn(text("1 BOARD", height: 3 mm, font: bold, at: [0, 0], align: center), 90 deg)
+    placed_name = move(name, by: [bx(0.6 mm), 0])
     usb = turn(text("USB", height: 4 mm, font: bold, at: [0, 0], align: center), 90 deg)
     placed_usb = move(usb, by: [bx(107.6 mm), by(47 mm)])
   }

@@ -1,0 +1,25 @@
+partdown 3
+// Reference only, not printed. Four M3 x 6 cap screws, heads 4.9 round and 3 tall.
+part "Plate bolts (yours)" {
+  use front = part("front.part")
+  use panel = part("panel.part")
+  use bezel = part("bezel.part")
+  material "304 stainless"
+  color "#8e9296"
+  bought
+  param length = 6 mm in 5..8 mm "Bolt length"
+  param head_d = 4.9 mm in 4.5..6 mm "Head width"
+  param head_h = 3 mm in 1.5..3.5 mm "Head height"
+  let z_seat = front.z_front - panel.thick - bezel.thick + bezel.head_sink
+  sketch head_plan on place(origin: [0, 0, z_seat], z: [0, 0, -1], x: [-1, 0, 0]) { heads = repeat(circle(d: head_d), at: front.plate_bolts_seen) }
+  heads = extrude(head_plan, head_h)
+  soft = chamfer(edges(heads.end, heads.sides), 0.3 mm)
+  sketch key_plan on place(origin: [0, 0, z_seat - head_h], z: [0, 0, -1], x: [-1, 0, 0]) { keys = repeat(ngon(6, across: 2.5 mm), at: front.plate_bolts_seen) }
+  keys = cut(key_plan, depth: 1.5 mm)
+  // why: drawn at the pilot hole's size, since the thread cuts into the plastic
+  sketch rod_plan on place(origin: [0, 0, z_seat + 0.2 mm], z: [0, 0, 1], x: [1, 0, 0]) { rods = repeat(circle(d: 2.5 mm), at: front.plate_bolts) }
+  rods = extrude(rod_plan, length - 0.2 mm)
+  sketch neck_plan on place(origin: [0, 0, z_seat - 0.2 mm], z: [0, 0, 1], x: [1, 0, 0]) { necks = repeat(circle(d: 2.5 mm), at: front.plate_bolts) }
+  necks = extrude(neck_plan, 1 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
