@@ -1,6 +1,7 @@
 """Gets a finished frame onto the display, sending only what changed."""
 import time
 
+from . import buttons
 from .mel007 import host, screen, sim
 
 LINK_BPS = 173_000              # payload rate measured by upstream on Windows
@@ -51,6 +52,7 @@ class Display:
         self.version, flags = dev.ping_raw()    # also finds out about BLIT_PAL
         if flags & host.FLAG_BOOTLOADER:
             raise host.Mel007Error("the bootloader answered, not the firmware")
+        self.has_buttons = bool(flags & buttons.FLAG_BUTTONS)
         self.last_bytes, self.last_rects = 0, 0
 
     def show(self, frame):
@@ -67,6 +69,9 @@ class Display:
 
     def touch(self):
         return self.dev.touch()
+
+    def button(self):
+        return buttons.read(self.dev)
 
     def to_screen(self, x, y):
         return screen.rotate_point(self.rotation, x, y)

@@ -3,6 +3,7 @@ import logging
 import threading
 import time
 
+from .buttons import Buttons
 from .mel007 import screen
 from .ui.pages import notice
 
@@ -23,6 +24,7 @@ class App:
         self.calibration = calibration or screen.Calibration()
         self.redraw = threading.Event()     # ask for a repaint from another thread
         self.last = {"bytes": 0, "ms": 0.0, "render_ms": 0.0}
+        self.on_button = lambda button, kind: None      # kind: down, short or long
         self.beat = lambda: None            # called while the loop is alive
         self._halt = threading.Event()
 
@@ -41,6 +43,7 @@ class App:
     def session(self, display):
         """Runs until stopped or the display fails."""
         touches = screen.TouchFilter(self.calibration)
+        buttons = Buttons()
         next_draw = 0.0
         self.redraw.set()
         while not self._halt.is_set():
@@ -50,6 +53,10 @@ class App:
             for kind, x, y in touches.feed(*display.touch()):
                 changed |= self.ui.touch(kind, *display.to_screen(x, y), now)
             changed |= self.ui.touch("tick", 0, 0, now)
+            if display.has_buttons:
+                event = buttons.poll(display.button)
+                if event:
+                    self.on_button(*event)
             if self.pace:
                 changed |= self.pace.step(now, self.ui.page)
             if self.redraw.is_set():

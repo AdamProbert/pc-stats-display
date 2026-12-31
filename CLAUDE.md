@@ -24,6 +24,7 @@ The last one draws every page in every look into `docs/ui` and prints the size a
 - Go through [docs/flashing.md](docs/flashing.md) one step at a time. Stop if anything differs from what it says.
 - J4 wiring is Pico 2 GP2 to hole 3 (SWCLK), GP3 to hole 2 (SWDIO) and GND to hole 5. Hole 1 is 5 V, leave it empty. Never connect the Pico's 3V3, VBUS or VSYS, the display has its own Mini-USB power.
 - Run `flash/link-test.ps1` before anything that erases or writes. It has to say LINK OK, the wires have dropped out before.
+- J1 has the physical buttons now, see [docs/buttons.md](docs/buttons.md). Its red wire is RST and teal is 5 V, both stay unconnected. The display runs our own build with `flash/buttons.patch`, not the release.
 - The stock firmware has been erased and can't be restored. The display now runs the open firmware and shows up as a COM port.
 
 ## How the app fits together
@@ -43,7 +44,7 @@ The last one draws every page in every look into `docs/ui` and prints the size a
 - Touch positions come from `calibration.json`, made by running the app with `--calibrate`. The numbers are for this one display.
 - `src/pcstats/mel007` is copied from upstream and a test compares it with the original. Don't edit it.
 - `vendor/` and `resources/downloads/` aren't in git. Upstream is pinned to a commit in `flash/common.ps1`.
-- Claude usage (`providers/claude.py`) uses the user's Claude Code login. Never log or print it, renew it or send it anywhere but api.anthropic.com.
+- Claude usage (`providers/claude.py`) uses the user's Claude Code login. Never log or print it, write to it or send it anywhere but api.anthropic.com. Only Claude Code may renew it, so the provider runs `claude -p` when it has expired.
 - The next meeting on the clock page is made up and has to keep its SAMPLE tag.
 - The simulator is about a quarter too fast for full pages compared with the real display. The measured numbers are in the README.
 

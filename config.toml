@@ -40,8 +40,26 @@ drives = ["C:", "E:"]
 gpu_index = 0
 
 # Asks Anthropic for your Claude usage with the Claude Code login on this PC.
+# When the login has expired it runs claude with a tiny message to renew it.
 # Turn it off to leave the login alone.
 claude_usage = true
+
+# In the split, this monitor goes to the Mac and the rest stay on Windows
+split = "VP28U"
+
+# The monitors to switch, by the name Windows has for them, and the input the
+# Mac is plugged into: hdmi1 or hdmi2. This PC is on DisplayPort.
+[monitors]
+VG32V = "hdmi1"
+VP28U = "hdmi1"
+
+# The physical buttons: [short press, long press]. Long is 1.5 seconds.
+# "monitors_off" puts the monitors in standby or wakes them, "monitors" moves
+# both to the Mac or back, "split" gives each computer one, "voice" starts a
+# voice chat in the Claude app. "" does nothing.
+[buttons]
+1 = ["monitors_off", "monitors"]
+2 = ["voice", "voice"]
 
 # Seconds between readings, per provider
 [intervals]

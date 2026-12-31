@@ -476,6 +476,10 @@ class Ui:
         self.frozen = None
         self.targets = []
         self._down = self._shown = None
+        self.message = None             # (text, when it goes away, countdown or 0)
+
+    def say(self, text, until, count=0):
+        self.message = text, until, count
 
     def target(self, name, rect, action):
         self.targets.append((name, rect, action))
@@ -501,6 +505,18 @@ class Ui:
                 x, y = skin.held_at(self.page)
                 c.rrect(Rect(x, y, 70, 26), 5, skin.hot)
                 c.text(x + 35, y + 13, "HELD", skin.words, 18, "#FFFFFF", "mm")
+        message = self.message
+        if message:
+            text, _, count = message
+            size, room = 34, 300 if count else 390
+            while size > 16 and c.text_w(text, skin.words, size) > room:
+                size -= 2
+            c.rect((30, 115, 420, 90), skin.fg)
+            c.rect((33, 118, 414, 84), skin.bg)
+            c.text(195 if count else WIDTH // 2, 160, text, skin.words, size, skin.fg, "mm")
+            if count:
+                c.rect((360, 118, 87, 84), skin.fg)
+                c.text(403, 160, str(count), skin.words, 72, skin.bg, "mm")
         return c
 
     # ---- touch, in screen pixels ----
@@ -514,6 +530,10 @@ class Ui:
     def touch(self, kind, x, y, now):
         """Feed down, move, up or tick. Returns True if the picture changed."""
         before = (self.page, self.pressed, self.frozen)
+        message = self.message
+        gone = bool(message and now >= message[1])
+        if gone and self.message is message:
+            self.message = None
         if kind == "down":
             hit = self._hit(x, y)
             self._down = (x, y, now, hit)
@@ -538,7 +558,7 @@ class Ui:
                         self.act(hit)
                     elif self.page in DETAILS:
                         self.go("home")
-        return before != (self.page, self.pressed, self.frozen)
+        return gone or before != (self.page, self.pressed, self.frozen)
 
     def act(self, hit):
         name, _, action = hit

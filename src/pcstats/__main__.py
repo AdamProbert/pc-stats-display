@@ -7,7 +7,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import background
+from . import actions, background
 from .app import App
 from .calibrate import calibrate
 from .config import Config, load
@@ -106,6 +106,12 @@ def main(argv=None):
         run = app.run
         if args.supervised:
             supervise_me(app)
+
+    def say(text, count=0):
+        ui.say(text, time.monotonic() + (1 if count else 3), count)
+        app.redraw.set()
+
+    app.on_button = actions.Actions(cfg.buttons, actions.from_config(cfg), say).press
     for t in threads:
         t.start()
     try:

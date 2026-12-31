@@ -1,0 +1,100 @@
+diff --git a/firmware/main.c b/firmware/main.c
+index 5385210..8f8b8e0 100644
+--- a/firmware/main.c
++++ b/firmware/main.c
+@@ -27,6 +27,7 @@ enum {
+     CMD_PING = 0x01, CMD_FILL = 0x02, CMD_BLIT = 0x03, CMD_BLIT_RLE = 0x04,
+     CMD_TOUCH = 0x05, CMD_RAW = 0x06, CMD_BEEP = 0x07, CMD_TEXT = 0x08,
+     CMD_BOOTLOADER = 0x09, CMD_BLIT_PAL = 0x0A,
++    CMD_BUTTONS = 0x40,         /* pc-stats-display: 3 buttons on J1 */
+ };
+ enum {
+     ST_OK = 0, ST_CRC = 1, ST_UNKNOWN = 2, ST_ARGS = 3, ST_OVERFLOW = 4,
+@@ -305,6 +306,37 @@ static void touch_init(void)
+     touch_idle();
+ }
+ 
++/* ---- 3 buttons on J1 instead of the UART (pc-stats-display) ----
++ * Button 1: RX (PB4) to GND, button 2: TX (PB5) to GND, button 3: RX to TX.
++ * panel_gpio_init() leaves both pins quasi-bidirectional and high, which is a
++ * weak pull-up, and the bus writes keep them high. */
++
++static uint8_t buttons_on;
++
++static void buttons_init(void)
++{
++    GCR_GPB_MFP &= ~((1u << 4) | (1u << 5));    /* GPIO, not UART1 */
++    GPIO_PDIO(PORTB, 4) = 1;
++    GPIO_PDIO(PORTB, 5) = 1;
++    buttons_on = 1;
++}
++
++/* Bit 0..2 = button 1..3. With two held, bits 0 and 1 are both set whichever
++ * two they are, so the host should only believe a single bit. */
++static uint8_t buttons_read(void)
++{
++    delay_us(20);
++    uint32_t pins = GPIO_PIN(PORTB);
++    uint8_t low = (pins & (1u << 4) ? 0 : 1) | (pins & (1u << 5) ? 0 : 2);
++    if (low)
++        return low;
++    GPIO_PDIO(PORTB, 4) = 0;            /* does TX follow RX? */
++    delay_us(20);
++    pins = GPIO_PIN(PORTB);
++    GPIO_PDIO(PORTB, 4) = 1;
++    return pins & (1u << 5) ? 0 : 4;
++}
++
+ /* ---- start screen ---- */
+ 
+ #define C_BLACK 0x0000
+@@ -332,7 +364,9 @@ static void start_screen(void)
+     panel_text(12, 90, xtal_ok ? "CLOCK: XTAL 12 MHZ, PLL 48 MHZ"
+                                : "CLOCK: RC 22 MHZ (NO XTAL)",
+                2, xtal_ok ? C_WHITE : C_YELLOW, C_BLACK);
+-    panel_text(12, 120, "J1: UART 1000000 BAUD 8N1", 2, C_WHITE, C_BLACK);
++    panel_text(12, 120, buttons_on ? "J1: 3 BUTTONS"
++                                   : "J1: UART 1000000 BAUD 8N1",
++               2, C_WHITE, C_BLACK);
+     panel_text(12, 150, xtal_ok ? "J5: USB SERIAL (CDC)"
+                                 : "J5: USB OFF (NEEDS XTAL)",
+                2, C_WHITE, C_BLACK);
+@@ -574,9 +608,9 @@ static void handle_frame(void)
+             r[i] = v[i];
+         r[sizeof(v) - 1] = 0;
+         /* bit 0 crystal, 1 receive overflow, 3 configured by a USB host,
+-         * 5 knows BLIT_PAL */
++         * 5 knows BLIT_PAL, 6 has buttons on J1 */
+         r[sizeof(v)] = (xtal_ok ? 1 : 0) | (rx_overflow ? 2 : 0)
+-                       | (usb_ready() ? 8 : 0) | 0x20;
++                       | (usb_ready() ? 8 : 0) | 0x20 | (buttons_on ? 0x40 : 0);
+         rx_overflow = 0;
+         reply(cmd, ST_OK, r, sizeof(r));
+         break;
+@@ -637,6 +671,14 @@ static void handle_frame(void)
+             reply(cmd, ST_OK, out, 2);
+         }
+         break;
++    case CMD_BUTTONS:
++        if (!buttons_on) {
++            reply(cmd, ST_UNKNOWN, 0, 0);
++            break;
++        }
++        out[0] = buttons_read();
++        reply(cmd, ST_OK, out, 1);
++        break;
+     case CMD_BOOTLOADER:
+         /* Answer first (reply() waits for USB), then restart into the
+          * bootloader in the LDROM; the reset also drops the USB link. */
+@@ -660,7 +702,10 @@ int main(void)
+     systick_start();
+     panel_gpio_init();
+     touch_init();
+-    uart_init();
++    if (xtal_ok)
++        buttons_init();
++    else                        /* no USB, so J1 is the only way in */
++        uart_init();
+     if (xtal_ok) {              /* USB needs the 48 MHz from the crystal PLL */
+         usb_init();             /* includes 100 ms of USB disconnect */
+         reg_lock();

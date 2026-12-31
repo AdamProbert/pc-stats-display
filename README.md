@@ -2,6 +2,10 @@
 
 A small touchscreen that hangs under my monitor and shows what the PC is doing. The screen comes from an old Anycubic i3 Mega 3D printer and connects over USB.
 
+![The finished display clipped under the monitor](docs/photos/build/front.jpg)
+
+This is what's on the screen, drawn straight from the app:
+
 ![The dashboard](docs/ui/blueprint-green/home.png)
 
 ## Where it's at
@@ -12,10 +16,29 @@ A small touchscreen that hangs under my monitor and shows what the PC is doing. 
 | Look | Blueprint green, the [other 5](docs/ui/options-1x.png) are still there to switch to |
 | Claude session and week usage | Works, see below |
 | CPU temperature | Shows `--` until HWiNFO is set up, see below |
-| Display firmware | Flashed, version 0.4.0 |
+| Display firmware | Flashed, our own build that can read the buttons (0.4.1-buttons) |
 | Running on the real display | Works, including touch |
+| Physical buttons | Soldered and all 3 tested, see [docs/buttons.md](docs/buttons.md). Button 1 turns the monitors off or switches them to the Mac, button 2 starts a Claude voice chat |
 | Starting with Windows | Works once you turn it on, see below |
-| Mount | Being designed |
+| Case and mount | Printed, it hangs under the monitor |
+
+## The build
+
+The case and the 2 clips are 3D printed. The clips hook over the front edge of the monitor, an orange screw at the back tightens them.
+
+![One of the clips from the side, with the screw at the back of the monitor](docs/photos/build/clip.jpg)
+
+The screen board sits in the case on 4 pegs. The buttons are next to it under a green bracket and the USB-C socket goes in the side.
+
+![Inside the case, with the screen board, the button wiring and the USB-C socket](docs/photos/build/inside.jpg)
+
+The stock firmware had to come off first. For that we used a Raspberry Pi Pico 2 as a debug probe, wired to the programming pads on the screen board. [docs/flashing.md](docs/flashing.md) has the steps. Erasing the chip can't be undone, so read all of it before you start.
+
+![The Pico 2 wired to the back of the screen board, before the buttons were soldered](docs/photos/build/pico-debug.jpg)
+
+There's no circuit board for the buttons, they're soldered straight to the wires of the old printer cable. More on that in [docs/buttons.md](docs/buttons.md).
+
+![The 3 buttons soldered to the cable before they went in the case](docs/photos/build/buttons-soldered.jpg)
 
 ## Try it
 
@@ -61,6 +84,22 @@ A tile gets a yellow border, or a red one if it's worse, with a few words about 
 | Internet | | 3 pings in a row lost |
 | Claude session or week | 80% used | 95% used |
 
+## Buttons
+
+There are 3 physical buttons on the side, F1 to F3 on the case. [docs/buttons.md](docs/buttons.md) has the wiring and the firmware they need. `[buttons]` in [config.toml](config.toml) says what each one does.
+
+| Button | Short press | Long press |
+|---|---|---|
+| F1 | Monitors off, or on again | Both monitors to the Mac, or back to this PC |
+| F2 | New voice chat in the Claude app | The same |
+| F3 | Nothing yet | Nothing yet |
+
+A long press takes 1.5 seconds and counts down 3, 2, 1 on the display. Letting go at 2 or 1 cancels it. There's no countdown on a button that does the same for both.
+
+Off is standby, the PC keeps running and any key or mouse movement wakes them too. If either monitor is on the Mac or doesn't answer, a long press on F1 brings both back. `split` gives each computer one monitor, no button has it now. The app has to be running for the buttons to work.
+
+F2 turns the microphone on. Claude has no link or shortcut for voice, so it opens a new chat and presses the "Use voice mode" button by its name. If an update renames that button, the chat still opens and the display says "No voice button found". The names are in [voice.ps1](src/pcstats/voice.ps1), and Claude has to be in English. If it can see a call on screen it leaves it alone, but it can't see one in a session you've switched away from.
+
 ## Keep it running
 
 This starts the app when you sign in to Windows, without a window:
@@ -103,7 +142,7 @@ Today's download and upload count from midnight and are kept in `logs/net-today.
 
 With `claude_usage = true` in [config.toml](config.toml), the app asks Anthropic every 10 minutes how much of your session and week you've used. It uses the login Claude Code keeps on this PC, only reads it, and sends it nowhere else.
 
-It isn't a documented address, so it could stop working. If the numbers go to `--`, open Claude Code first, because that renews the login.
+It isn't a documented address, so it could stop working. The login expires regularly, and the Claude desktop app doesn't renew it. When that happens the app runs `claude` once with a one-word message, which makes Claude Code renew it and uses a tiny bit of your allowance. It tries that once an hour at most. If the numbers stay at `--`, look in `logs/pcstats.log` and run `claude` in a terminal to sign in again.
 
 ## How it works
 
