@@ -94,6 +94,8 @@ There are 3 physical buttons on the side, F1 to F3 on the case. [docs/buttons.md
 | F2 | New voice chat in the Claude app | The same |
 | F3 | Nothing yet | Nothing yet |
 
+![Pressing F1 turns the monitors off and on again](docs/photos/build/buttons.gif)
+
 A long press takes 1.5 seconds and counts down 3, 2, 1 on the display. Letting go at 2 or 1 cancels it. There's no countdown on a button that does the same for both.
 
 Off is standby, the PC keeps running and any key or mouse movement wakes them too. If either monitor is on the Mac or doesn't answer, a long press on F1 brings both back. `split` gives each computer one monitor, no button has it now. The app has to be running for the buttons to work.
